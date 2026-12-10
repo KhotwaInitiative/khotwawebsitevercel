@@ -826,15 +826,5 @@
 .preview .step:nth-child(2) { background: var(--orange); color: var(--white); }
 .preview .step:nth-child(2) .stepNumber { color: inherit; }
 
-/* Photos stay in full colour, a little richer, and sit in a warm orange glow. */
-.preview .heroPhoto, .preview .aboutPhoto > img, .preview .servicePhoto > img, .preview .pathImage > img { filter: saturate(1.18) contrast(1.04) brightness(1.03); }
-.preview .aboutPhoto, .preview .servicePhoto { box-shadow: 0 0 0 1px #f24e2430, 0 26px 70px -14px #f24e2499, 0 0 110px -24px #f24e2470; }
-.preview .pathCard { transition: box-shadow 320ms ease, transform 320ms ease; }
-.preview .pathCard[data-audience=students] { box-shadow: inset 0 0 0 1px #000, 0 26px 70px -22px #f24e2480; }
-.preview .pathCard[data-audience=companies] { box-shadow: 0 26px 70px -22px #f24e2480; }
-@media (hover: hover) and (pointer: fine) {
-  .preview .aboutPhoto:hover, .preview .servicePhoto:hover { box-shadow: 0 0 0 1px #f24e2450, 0 30px 84px -12px #f24e24b8, 0 0 130px -20px #f24e2490; }
-  .preview .pathCard[data-audience=students]:hover { box-shadow: inset 0 0 0 1px #000, 0 30px 84px -18px #f24e24b0; }
-  .preview .pathCard[data-audience=companies]:hover { box-shadow: 0 30px 84px -18px #f24e24b0; }
-}
-.preview .aboutPhoto, .preview .servicePhoto { transition: box-shadow 320ms ease; }
+/* Every image is black and white, as in the design file. */
+.preview img { filter: grayscale(1); }
