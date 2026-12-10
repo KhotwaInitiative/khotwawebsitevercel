@@ -1,0 +1,44 @@
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  animation: splashOut .45s ease 1.25s forwards;
+}
+.logo {
+  width: min(46vw, 220px);
+  height: auto;
+  transform-origin: 50% 100%;
+  animation: splashIn .35s ease-out both, splashBounce .8s cubic-bezier(.3, 0, .3, 1) .35s both;
+}
+.club {
+  position: absolute;
+  bottom: 28px;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  animation: splashIn .5s ease-out .15s both;
+}
+.club img { height: 34px; width: auto; }
+
+@keyframes splashIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes splashBounce {
+  0% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(-16px) scale(.98, 1.03); }
+  55% { transform: translateY(0) scale(1.04, .95); }
+  75% { transform: translateY(-5px) scale(1, 1); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes splashOut {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash { animation: splashOut .2s linear .5s forwards; }
+  .logo, .club { animation: none; }
+}
