@@ -9,12 +9,13 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   const { lang } = useLanguage();
   const pathname = usePathname();
   const isRegister = pathname === "/register";
+  const isPreview = pathname === "/preview" || pathname.startsWith("/preview/");
 
   return (
     <div className={lang === "en" ? "font-inter" : "font-cairo"}>
-      {!isRegister && <Navbar />}
+      {!isRegister && !isPreview && <Navbar />}
       {children}
-      {!isRegister && <Footer />}
+      {!isRegister && !isPreview && <Footer />}
     </div>
   );
 }
