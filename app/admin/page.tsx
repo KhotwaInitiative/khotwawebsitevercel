@@ -92,7 +92,7 @@ function Shell({ children, signedIn }: { children: React.ReactNode; signedIn?: b
       <header className="bg-brand text-white">
         <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3">
-            <Image src="/preview/brand/arabic.svg" alt="خطوة" width={96} height={40} className="h-9 w-auto brightness-0 invert" />
+            <Image src="/preview/brand/arabic-white.svg" alt="خطوة" width={96} height={40} className="h-9 w-auto" />
             <span className="text-sm font-semibold text-white/70 border-s border-white/25 ps-3">لوحة الفريق</span>
           </Link>
           {signedIn && <LogoutButton />}

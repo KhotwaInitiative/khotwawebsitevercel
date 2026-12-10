@@ -299,3 +299,4 @@ body { background: #fff; color: #000; }
 .new-identity form button.rounded-full.bg-brand { background: #f24e24; color: #000; }
 .new-identity form button.rounded-full.bg-brand:hover { background: #000; color: #fff; }
 .new-identity img { filter: grayscale(1); }
+.new-identity img[src$="arabic.svg"], .new-identity img[src$="arabic-white.svg"] { filter: none; }

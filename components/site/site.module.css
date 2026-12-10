@@ -828,3 +828,5 @@
 
 /* Every image is black and white, as in the design file. */
 .preview img { filter: grayscale(1); }
+/* The Khotwa wordmark keeps its orange dots. */
+.preview img[src$="arabic.svg"] { filter: none; }
