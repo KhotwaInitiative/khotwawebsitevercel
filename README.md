@@ -22,7 +22,7 @@ npm run setup:supabase
 ```
 
 3. Copy SQL output and execute it in Supabase SQL Editor.
-4. For the company form, also run `scripts/migration-company-enquiries.sql` in the SQL Editor. It creates the `company_enquiries` table that `/api/company` writes to.
+4. For the company and contact forms, also run `scripts/migration-site-forms.sql` in the SQL Editor. It creates the `company_enquiries` and `contact_messages` tables that `/api/company` and `/api/contact` write to.
 
 ## Opening and closing registration
 

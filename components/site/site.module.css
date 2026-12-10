@@ -800,3 +800,4 @@
 /* Footer contact: email plus the social accounts, one per row. */
 .contact a + a { margin-top: 4px; }
 .contact a { min-height: 36px; }
+.preview .contact .contactLink { margin-top: 0; font-size: 18px; font-weight: 500; }
