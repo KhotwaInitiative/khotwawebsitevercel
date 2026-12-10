@@ -88,7 +88,7 @@ const isWebLink = (value: unknown): value is string => typeof value === "string"
 
 function Shell({ children, signedIn }: { children: React.ReactNode; signedIn?: boolean }) {
   return (
-    <div className="min-h-screen bg-[#EEF0F4]" dir="rtl">
+    <div className="min-h-screen bg-[#f0f0f0]" dir="rtl">
       <header className="bg-brand text-white">
         <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3">
@@ -297,7 +297,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                               ) : Array.isArray(row[column.key]) && (row[column.key] as unknown[]).length > 0 ? (
                                 <span className="flex flex-wrap gap-1.5">
                                   {(row[column.key] as unknown[]).map((item, index) => (
-                                    <bdi key={index} className="px-2.5 py-1 rounded-full bg-[#EEF0F4] text-sm">
+                                    <bdi key={index} className="px-2.5 py-1 rounded-full bg-[#f0f0f0] text-sm">
                                       {cellText([item])}
                                     </bdi>
                                   ))}

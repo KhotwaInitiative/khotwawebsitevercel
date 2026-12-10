@@ -18,8 +18,8 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
       {children}
       {/* Khotwa is an initiative of the AI Club: its logo sits in the bottom corner of every page. The homepage carries it in its own footer. */}
       {pathname !== "/" && (
-        <div className="bg-white border-t border-[#0c263b1a]">
-          <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between gap-4 text-xs text-[#0c263b]/70">
+        <div className="bg-white border-t border-[#0000001a]">
+          <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between gap-4 text-xs text-black/70">
             <span>{lang === "en" ? "© 2026 Khotwa Initiative" : "© 2026 مبادرة خطوة"}</span>
             <span className="inline-flex items-center gap-3">
               {lang === "en" ? "An initiative of" : "إحدى مبادرات"}

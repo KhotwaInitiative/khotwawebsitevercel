@@ -57,7 +57,7 @@ export default function RegistrationSwitch({ open }: { open: boolean }) {
             type="button"
             onClick={() => setConfirming(false)}
             disabled={busy}
-            className="px-5 py-3 text-sm font-semibold rounded-full text-brand transition hover:bg-[#EEF0F4]"
+            className="px-5 py-3 text-sm font-semibold rounded-full text-brand transition hover:bg-[#f0f0f0]"
           >
             تراجع
           </button>

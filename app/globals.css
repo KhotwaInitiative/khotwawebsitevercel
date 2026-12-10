@@ -18,18 +18,19 @@
 @font-face { font-family: KhotwaSans; src: url('/preview/fonts/bold.woff2') format('woff2'); font-weight: 700 900; font-display: swap; }
 
 .new-identity {
-  --brand-rgb: 12 38 59;        /* navy  #0C263B */
+  --brand-rgb: 0 0 0;            /* black */
   --brand-light-rgb: 242 78 36; /* orange #F24E24, used for hover */
-  --brand-dark-rgb: 7 24 38;
+  --brand-dark-rgb: 0 0 0;
   font-family: KhotwaSans, var(--font-cairo), system-ui, sans-serif;
-  color: #0c263b;
+  color: #000;
+  background: #f5f5f5;
 }
 
 .new-identity ::selection { background: #f24e24; color: #fff; }
 
 .new-identity .animated-bg {
-  background: linear-gradient(-45deg, #ffffff, #eef0f4, #abcfe0, #eef0f4);
-  background-size: 400% 400%;
+  background: #f5f5f5;
+  animation: none;
 }
 
 body {
@@ -290,3 +291,10 @@ button:disabled {
     min-height: 44px;
   }
 }
+
+/* White, black and orange direction for the form and admin pages. */
+body { background: #fff; color: #000; }
+.new-identity :is(button, input, select, textarea, a):focus-visible { outline: 2px solid #f24e24; outline-offset: 2px; }
+.new-identity .h-full.bg-brand { background: #f24e24; }
+.new-identity form button.rounded-full.bg-brand { background: #f24e24; color: #000; }
+.new-identity form button.rounded-full.bg-brand:hover { background: #000; color: #fff; }
