@@ -6,9 +6,10 @@ const SETTING_KEY = "registration_open";
 
 /**
  * Used until the team flips the switch in /admin for the first time, and whenever the setting cannot be read.
- * Open by default. Set NEXT_PUBLIC_REGISTRATION_OPEN=false in Vercel to make the default closed.
+ * Closed by default, as on the previous live site, so a deploy never opens registration by itself.
+ * Set NEXT_PUBLIC_REGISTRATION_OPEN=true in Vercel to make the default open.
  */
-export const registrationOpenByDefault = process.env.NEXT_PUBLIC_REGISTRATION_OPEN !== "false";
+export const registrationOpenByDefault = process.env.NEXT_PUBLIC_REGISTRATION_OPEN === "true";
 
 export type RegistrationState = { open: boolean; source: "team" | "default" };
 

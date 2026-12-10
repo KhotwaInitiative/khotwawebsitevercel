@@ -26,7 +26,7 @@ npm run setup:supabase
 
 ## Opening and closing registration
 
-Student registration is open by default. To close it, set `NEXT_PUBLIC_REGISTRATION_OPEN=false` in the Vercel environment variables and redeploy.
+Student registration is closed by default. The team opens and closes it from `/admin` (see below).
 
 ## Run
 
@@ -54,4 +54,4 @@ Students paste a link to their CV (for example a Google Drive link). The site st
 ## Opening and closing registration
 
 The team opens or closes student registration with the switch at the top of `/admin`. The choice is saved in the `site_settings` table (created by `scripts/migration-site-forms.sql`).
-Until the switch is used for the first time, registration follows `NEXT_PUBLIC_REGISTRATION_OPEN` (open unless it is `false`).
+Until the switch is used for the first time, registration is closed, unless `NEXT_PUBLIC_REGISTRATION_OPEN` is `true`.
