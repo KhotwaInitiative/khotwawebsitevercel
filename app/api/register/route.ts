@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabase-server";
-import { isRegistrationOpen } from "@/lib/registration-status";
+import { getRegistrationOpen } from "@/lib/registration-status";
 
 export async function POST(req: NextRequest) {
-  if (!isRegistrationOpen) {
+  if (!(await getRegistrationOpen())) {
     return NextResponse.json({ error: "Registration is closed.", code: "REGISTRATION_CLOSED" }, { status: 403 });
   }
   if (!isSupabaseConfigured) {

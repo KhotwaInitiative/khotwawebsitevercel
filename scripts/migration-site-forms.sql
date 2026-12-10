@@ -55,3 +55,21 @@ for all
 to service_role
 using (true)
 with check (true);
+
+-- Site settings the team changes from /admin (for example: is student registration open).
+create table if not exists public.site_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_settings enable row level security;
+
+drop policy if exists "Allow service role full access" on public.site_settings;
+create policy "Allow service role full access"
+on public.site_settings
+as permissive
+for all
+to service_role
+using (true)
+with check (true);

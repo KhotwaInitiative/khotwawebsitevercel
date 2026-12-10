@@ -3,8 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import AdminLogin from "@/components/admin/AdminLogin";
 import LogoutButton from "@/components/admin/LogoutButton";
+import RegistrationSwitch from "@/components/admin/RegistrationSwitch";
 import { isAdminConfigured, isAdminSignedIn } from "@/lib/admin-auth";
 import { ADMIN_TABS, AdminTab, Row, TAB_TABLE, cellText, fetchAllRows, filterRows } from "@/lib/admin-data";
+import { getRegistrationOpen } from "@/lib/registration-status";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
@@ -166,6 +168,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     failed = true;
   }
 
+  const registrationOpen = await getRegistrationOpen();
   const matches = filterRows(rows, query);
   const pages = Math.max(1, Math.ceil(matches.length / PER_PAGE));
   const page = Math.min(pages, Math.max(1, Number.parseInt(one(params.page), 10) || 1));
@@ -183,6 +186,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return (
     <Shell signedIn>
       <main className="max-w-6xl mx-auto px-5 py-8">
+        <RegistrationSwitch open={registrationOpen} />
         <nav className="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="الأقسام">
           {ADMIN_TABS.map(item => {
             const active = item === tab;

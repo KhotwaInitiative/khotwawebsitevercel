@@ -50,3 +50,8 @@ Set `ADMIN_PASSWORD` (8 characters or more) in the Vercel environment variables 
 ## CVs
 
 Students paste a link to their CV (for example a Google Drive link). The site stores the link in `registrations.cv_url` and uploads no files.
+
+## Opening and closing registration
+
+The team opens or closes student registration with the switch at the top of `/admin`. The choice is saved in the `site_settings` table (created by `scripts/migration-site-forms.sql`).
+Until the switch is used for the first time, registration follows `NEXT_PUBLIC_REGISTRATION_OPEN` (open unless it is `false`).
