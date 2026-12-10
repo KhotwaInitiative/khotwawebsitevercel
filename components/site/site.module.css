@@ -699,3 +699,100 @@
   .formPageMain { padding-top: 12px; }.standaloneForm { padding: 24px; }
 }
 @media(prefers-reduced-motion:reduce) { .pathImage > img { transition: none; }.pathAction:hover > span, .pathAction:active > span { transform: none; } }
+
+/* Working forms, the three-step path and a partner strip that always moves. */
+.partnerTrack { animation-duration: 45s; }
+@media(prefers-reduced-motion:reduce) {
+  /* The strip is slow, small and decorative, so it keeps moving, only gentler. */
+  .partnerStrip > .partnerViewport { overflow: hidden; mask-image: linear-gradient(to right,transparent,#000 24px,#000 calc(100% - 24px),transparent); }
+  /* !important only to outrank the blanket reduced-motion reset earlier in this file. */
+  .preview .partnerTrack { animation: partnerGlide 90s linear infinite !important; }
+  .partnerGroup[aria-hidden=true] { display: flex; }
+}
+
+.steps { padding-block: 0 var(--space-section); }
+.stepsHeading { margin-bottom: 48px; }
+.preview .stepsHeading h2 { margin-top: 18px; font-size: clamp(32px,3.2vw,46px); line-height: 1.45; font-weight: 500; }
+.stepsHeading h2 span { color: var(--orange); }
+.stepsHeading .eyebrow { font-size: 14px; }
+.stepList { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; align-items: end; }
+.step { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 230px; padding: 28px; border-radius: var(--radius-panel); background: var(--pale); color: var(--navy); overflow: hidden; }
+/* Each card stands a little taller than the last: a staircase, a "khotwa". */
+.step:nth-child(2) { min-height: 290px; background: var(--sky); }
+.step:nth-child(3) { min-height: 350px; background: var(--navy); color: var(--white); }
+.stepNumber { position: absolute; top: 14px; inset-inline-end: 24px; font-size: 96px; line-height: 1; font-weight: 700; color: #0c263b14; font-variant-numeric: lining-nums; }
+.step:nth-child(2) .stepNumber { color: #0c263b24; }
+.step:nth-child(3) .stepNumber { color: var(--orange); }
+.step h3 { font-size: 26px; font-weight: 500; line-height: 1.4; }
+.step p { margin-top: 10px; font-size: 16px; line-height: 1.85; max-width: 300px; }
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .step { transition: transform 350ms var(--motion-ease); }
+  .step:hover { transform: translateY(-6px); }
+}
+@media(max-width:1023px) { .step { padding: 22px; }.step h3 { font-size: 22px; }.stepNumber { font-size: 72px; } }
+@media(max-width:760px) {
+  .stepsHeading { margin-bottom: 28px; }
+  .preview .stepsHeading h2 { font-size: 32px; }
+  .stepList { grid-template-columns: 1fr; gap: 14px; align-items: stretch; }
+  .step, .step:nth-child(2), .step:nth-child(3) { min-height: 0; padding: 26px; padding-inline-end: 96px; }
+  .stepNumber { top: 50%; translate: 0 -50%; font-size: 76px; }
+}
+
+.closingAccent { color: var(--orange); }
+.preview .sharedClosing .textLink { color: var(--white); }
+
+.preview[dir=rtl] .backArrow { transform: scaleX(-1); }
+.preview[dir=ltr] .backArrow { transform: none; }
+.fieldHint { font-size: 13px; line-height: 1.7; color: #0c263b99; }
+.formTrap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.formStatus:empty { display: none; }
+.preview .formSubmit:disabled { opacity: .7; cursor: progress; transform: none; }
+.preview .formSubmit:disabled:hover { background: var(--navy); color: var(--white); }
+.spinner { animation: formSpin 900ms linear infinite; }
+@keyframes formSpin { to { transform: rotate(360deg); } }
+.preview .standaloneForm .formNote { color: #0c263b99; }
+.preview .audienceForm select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230C263B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 14px center; padding-inline-end: 40px; }
+.preview[dir=ltr] .audienceForm select { background-position: right 14px center; }
+.preview .audienceForm input:focus-visible, .preview .audienceForm textarea:focus-visible, .preview .audienceForm select:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; border-color: var(--navy); }
+.formSuccess { padding: 56px 36px; border-radius: 20px; background: var(--white); text-align: center; outline: none; }
+.formSuccessMark { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--orange); color: var(--white); }
+.formSuccess h1 { font-size: clamp(32px,4.4vw,48px); font-weight: 500; line-height: 1.4; margin-block: 24px 12px; }
+.formSuccess p { font-size: 17px; line-height: 1.9; max-width: 440px; margin-inline: auto; }
+.preview .formSuccess .button { display: inline-flex; margin-top: 32px; background: var(--navy); color: var(--white); }
+.preview .formSuccess .button:hover { background: var(--orange); }
+@media(prefers-reduced-motion:no-preference) {
+  .formSuccessMark { animation: successPop 520ms var(--motion-ease) both; }
+  @keyframes successPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+}
+@media(max-width:760px) { .formSuccess { padding: 40px 24px; } }
+
+/* Round two: one hero action, logos that only glide, and the impact figures. */
+.preview .identityHero .heroStart { min-width: 0; }
+.heroStart svg { transition: transform 300ms var(--motion-ease); }
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) { .heroStart:hover svg { transform: translateY(3px); } }
+.partnerStrip > p { gap: 24px; }
+
+.impact { margin-inline: 24px; border-radius: 24px; background: var(--navy); color: var(--white); padding-block: 72px; margin-bottom: var(--space-section); }
+.impactInner { display: grid; grid-template-columns: .8fr 2fr; gap: 56px; align-items: end; }
+.impact .eyebrow { font-size: 14px; color: var(--white); }
+.preview .impactHeading h2 { margin-top: 18px; font-size: clamp(32px,3.2vw,46px); line-height: 1.45; font-weight: 500; }
+.impactHeading h2 span { color: var(--sky); }
+.impactFigures { margin: 0; display: grid; grid-template-columns: repeat(4,1fr); }
+.impactFigure { display: flex; flex-direction: column-reverse; gap: 6px; padding-inline: 24px; border-inline-start: 1px solid #ffffff2e; }
+.impactFigure dt { font-size: 15px; color: #ffffffc2; }
+.impactFigure dd { margin: 0; font-size: clamp(44px,5vw,72px); font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums lining-nums; text-align: start; unicode-bidi: plaintext; }
+.preview[dir=rtl] .impactFigure dd { text-align: right; }
+.impactFigure dd i { font-style: normal; color: var(--orange); margin-inline-start: 2px; }
+.impactFigure:last-child dd span { color: var(--sky); }
+@media(max-width:1023px) { .impactInner { grid-template-columns: 1fr; gap: 36px; align-items: start; }.impactFigure { padding-inline: 16px; } }
+@media(max-width:760px) {
+  .impact { margin-inline: 12px; border-radius: 20px; padding-block: 44px; }
+  .preview .impactHeading h2 { font-size: 32px; }
+  .impactFigures { grid-template-columns: 1fr 1fr; gap: 28px 0; }
+  .impactFigure dd { font-size: 46px; }
+}
+
+/* The two paths now close the page, so they get the room the closing banner had. */
+.preview .audiences { padding-block: 0 var(--space-section); }
+.preview .stories { padding-bottom: var(--space-section); }
+.preview .partnerStrip { padding-block: 44px 20px; }

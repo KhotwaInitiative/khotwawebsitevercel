@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase-server";
+import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabase-server";
+import { isRegistrationOpen } from "@/lib/registration-status";
 
 const CV_BUCKET = "cv-uploads";
 
@@ -11,6 +12,14 @@ const sanitizeFileName = (name: string) =>
     .replace(/[^a-zA-Z0-9._-]/g, "");
 
 export async function POST(req: NextRequest) {
+  if (!isRegistrationOpen) {
+    return NextResponse.json({ error: "Registration is closed.", code: "REGISTRATION_CLOSED" }, { status: 403 });
+  }
+  if (!isSupabaseConfigured) {
+    console.error("Registration: SUPABASE_URL / SUPABASE_SECRET_KEY are not set.");
+    return NextResponse.json({ error: "Registration is not connected yet.", code: "NOT_CONFIGURED" }, { status: 503 });
+  }
+
   try {
     const formData = await req.formData();
     

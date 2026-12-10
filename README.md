@@ -22,6 +22,11 @@ npm run setup:supabase
 ```
 
 3. Copy SQL output and execute it in Supabase SQL Editor.
+4. For the company form, also run `scripts/migration-company-enquiries.sql` in the SQL Editor. It creates the `company_enquiries` table that `/api/company` writes to.
+
+## Opening and closing registration
+
+Student registration is open by default. To close it, set `NEXT_PUBLIC_REGISTRATION_OPEN=false` in the Vercel environment variables and redeploy.
 
 ## Run
 

@@ -7,6 +7,29 @@
   --brand-color: #800020;
   --brand-light: #a31a3f;
   --brand-dark: #5a0014;
+  --brand-rgb: 128 0 32;
+  --brand-light-rgb: 163 26 63;
+  --brand-dark-rgb: 90 0 20;
+}
+
+/* ===== New identity (registration flow) ===== */
+@font-face { font-family: KhotwaSans; src: url('/preview/fonts/regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: KhotwaSans; src: url('/preview/fonts/medium.woff2') format('woff2'); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: KhotwaSans; src: url('/preview/fonts/bold.woff2') format('woff2'); font-weight: 700 900; font-display: swap; }
+
+.new-identity {
+  --brand-rgb: 12 38 59;        /* navy  #0C263B */
+  --brand-light-rgb: 242 78 36; /* orange #F24E24, used for hover */
+  --brand-dark-rgb: 7 24 38;
+  font-family: KhotwaSans, var(--font-cairo), system-ui, sans-serif;
+  color: #0c263b;
+}
+
+.new-identity ::selection { background: #f24e24; color: #fff; }
+
+.new-identity .animated-bg {
+  background: linear-gradient(-45deg, #ffffff, #eef0f4, #abcfe0, #eef0f4);
+  background-size: 400% 400%;
 }
 
 body {

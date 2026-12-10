@@ -18,7 +18,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "مبادرة خطوة | Khotwa Initiative",
   description:
-    "برنامج مهني للظل الوظيفي يربط طلاب الجامعات بالشركات الرائدة في السوق السعودي",
+    "جرّب تكون موظف قبل ما تتخرّج | أسبوع واحد مع فريق حقيقي في شركة سعودية",
 };
 
 export default function RootLayout({

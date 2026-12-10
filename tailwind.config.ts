@@ -9,9 +9,10 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: "#800020",
-          light: "#a31a3f",
-          dark: "#5a0014",
+          // Driven by CSS variables (see globals.css) so the registration flow can wear the new identity.
+          DEFAULT: "rgb(var(--brand-rgb) / <alpha-value>)",
+          light: "rgb(var(--brand-light-rgb) / <alpha-value>)",
+          dark: "rgb(var(--brand-dark-rgb) / <alpha-value>)",
         },
       },
       fontFamily: {

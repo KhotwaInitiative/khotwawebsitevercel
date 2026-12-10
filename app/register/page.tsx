@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, ChangeEvent, DragEvent } from "react";
+import { isRegistrationOpen } from "@/lib/registration-status";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod"; 
@@ -90,7 +91,6 @@ type FormData = z.infer<typeof FullSchema>;
 
 export default function RegisterPage() {
   const { lang, t, toggleLang } = useLanguage();
-  const isRegistrationOpen = false;
   const getErrorText = (message?: string) => (message ? t(message) : "");
 
   const [currentStep, setCurrentStep] = useState(0);
@@ -574,11 +574,12 @@ export default function RegisterPage() {
           )}
           <Link href="/" className="inline-block z-10 hover:scale-105 transition-transform">
             <Image
-              src="/image/khotwa-logo.png"
-              alt="Khotwa Logo"
-              width={120}
-              height={120}
-              className="h-28 w-auto object-contain drop-shadow-md"
+              src={`/preview/brand/${lang === "ar" ? "arabic" : "english"}.svg`}
+              alt={lang === "ar" ? "خطوة" : "Khotwa"}
+              width={124}
+              height={40}
+              priority
+              className="h-10 w-auto object-contain my-9"
             />
           </Link>
           <button
