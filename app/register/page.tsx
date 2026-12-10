@@ -331,7 +331,7 @@ export default function RegisterPage() {
       return; // CV warning will be shown inline below
     }
 
-    if (cvFile.size > 10 * 1024 * 1024) {
+    if (cvFile.size > 4 * 1024 * 1024) {
       return; // File too large warning (could add validation error)
     }
 

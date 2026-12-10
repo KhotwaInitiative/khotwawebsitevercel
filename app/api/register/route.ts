@@ -130,10 +130,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please add 1-7 skills." }, { status: 400 });
     }
 
-    // Validate File Size (10MB limit)
-    const MAX_FILE_SIZE = 10 * 1024 * 1024;
+    // Validate File Size (4MB limit)
+    const MAX_FILE_SIZE = 4 * 1024 * 1024;
     if (cvFile.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: "File exceeds 10MB limit." }, { status: 400 });
+      return NextResponse.json({ error: "File exceeds 4MB limit." }, { status: 400 });
     }
 
     // Validate File Type (Strict MIME checking)
