@@ -3,14 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabase-server";
 import { isRegistrationOpen } from "@/lib/registration-status";
 
-const CV_BUCKET = "cv-uploads";
-
-const sanitizeFileName = (name: string) =>
-  name
-    .trim()
-    .replace(/\s+/g, "_")
-    .replace(/[^a-zA-Z0-9._-]/g, "");
-
 export async function POST(req: NextRequest) {
   if (!isRegistrationOpen) {
     return NextResponse.json({ error: "Registration is closed.", code: "REGISTRATION_CLOSED" }, { status: 403 });
@@ -56,15 +48,15 @@ export async function POST(req: NextRequest) {
     const companies_ratings = JSON.parse(companiesRatingsRaw) as string[];
     const expertise_fields = JSON.parse(expertiseFieldsRaw) as unknown[];
 
-    // CV File
-    const cvFile = formData.get("cv_file") as File | null;
+    // CV link (students share a Drive link, the site stores no files)
+    const cv_link = (formData.get("cv_link")?.toString() || "").trim();
 
     // Validate required fields
     if (
       !full_name || !gender || !email || !phone_number ||
       !university || !major || !uni_id || !graduation_year || !commitment_duration ||
       !Array.isArray(expertise_fields) || expertise_fields.length === 0 ||
-      !cvFile
+      !cv_link
     ) {
       return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
     }
@@ -130,36 +122,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please add 1-7 skills." }, { status: 400 });
     }
 
-    // Validate File Size (4MB limit)
-    const MAX_FILE_SIZE = 4 * 1024 * 1024;
-    if (cvFile.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: "File exceeds 4MB limit." }, { status: 400 });
+    // Validate the CV link
+    let cvUrlOk = false;
+    try {
+      const parsed = new URL(cv_link);
+      cvUrlOk = (parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.hostname.includes(".") && cv_link.length <= 500;
+    } catch {
+      cvUrlOk = false;
     }
-
-    // Validate File Type (Strict MIME checking)
-    const allowedTypes = ["application/pdf", "image/jpeg", "image/png"];
-    if (!allowedTypes.includes(cvFile.type)) {
-      return NextResponse.json({ error: "Invalid file type. Only PDF, JPG, and PNG are allowed." }, { status: 400 });
+    if (!cvUrlOk) {
+      return NextResponse.json({ error: "CV link is not a valid link.", code: "INVALID_CV_LINK" }, { status: 400 });
     }
-
-    // Upload CV file
-    const buffer = Buffer.from(await cvFile.arrayBuffer());
-    const safeFileName = sanitizeFileName(cvFile.name);
-    const filePath = `${uni_id}/${Date.now()}_${safeFileName}`;
-
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from(CV_BUCKET)
-      .upload(filePath, buffer, {
-        contentType: cvFile.type || "application/pdf",
-        upsert: false,
-      });
-
-    if (uploadError) {
-      throw new Error(`Failed to upload CV: ${uploadError.message}`);
-    }
-
-    const { data: publicData } = supabaseAdmin.storage.from(CV_BUCKET).getPublicUrl(filePath);
-    const cv_url = publicData.publicUrl;
+    const cv_url = cv_link;
 
     // Determine final university and major (use custom if provided)
     const finalUniversity = university === "Other" ? university_custom : university;
@@ -181,7 +155,7 @@ export async function POST(req: NextRequest) {
         skills,
         experience_projects,
         commitment_duration,
-        cv_path: filePath,
+        cv_path: "link",
         cv_url,
         companies_ratings,
         expertise_fields,
@@ -190,7 +164,6 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (insertError) {
-      await supabaseAdmin.storage.from(CV_BUCKET).remove([filePath]);
       if (insertError.code === "23505") {
         return NextResponse.json(
           {
@@ -209,7 +182,6 @@ export async function POST(req: NextRequest) {
         registration: {
           id: insertedRow.id,
           created_at: insertedRow.created_at,
-          cv_path: filePath,
           cv_url,
         },
       },

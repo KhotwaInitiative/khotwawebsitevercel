@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, ChangeEvent, DragEvent } from "react";
+import { useState, ChangeEvent } from "react";
 import { isRegistrationOpen } from "@/lib/registration-status";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod"; 
 import Link from "next/link";
 import Image from "next/image";
-import { Lock, CheckCircle, UploadCloud, X, Check, ChevronUp, ChevronDown, ArrowLeft, ArrowRight } from "lucide-react";
+import { Lock, CheckCircle, X, Check, ChevronUp, ChevronDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SAUDI_UNIVERSITIES, PROFESSIONAL_MAJORS } from "@/lib/university-and-majors";
 import { getAllSkillsGrouped } from "@/lib/skills";
@@ -68,7 +68,7 @@ const FullSchema = z.object({
   skills: z.array(z.string()).min(1, "regErrorSkillsRequired").max(7, "regErrorSkillsMax"),
   experience_projects: z.string().optional().or(z.literal("")),
   commitment_duration: z.string().min(1, "regErrorCommitmentRequired"),
-  cv_file: z.instanceof(File).optional(),
+  cv_link: z.string().trim().min(1, "regErrorCVRequired").regex(/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i, "regErrorCvLinkInvalid").max(500, "regErrorCvLinkInvalid"),
 }).superRefine((data, ctx) => {
   if (data.university === "Other" && !data.university_other.trim()) {
     ctx.addIssue({
@@ -97,9 +97,6 @@ export default function RegisterPage() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
-  const [cvFile, setCvFile] = useState<File | null>(null);
-  const [showCvUploadWarning, setShowCvUploadWarning] = useState(false);
   const [submissionError, setSubmissionError] = useState("");
   const [isDeclarationChecked, setIsDeclarationChecked] = useState(false);
   const [skillInput, setSkillInput] = useState("");
@@ -142,12 +139,7 @@ export default function RegisterPage() {
       if (watch("linkedin")) fieldsToCheck.push("linkedin");
       return trigger(fieldsToCheck as unknown as (keyof FormData)[]);
     } else if (currentStep === 2) {
-      const isStepValid = await trigger(["skills", "experience_projects", "commitment_duration"]);
-      if (!cvFile) {
-        setShowCvUploadWarning(true);
-        return false;
-      }
-      return isStepValid;
+      return trigger(["skills", "experience_projects", "commitment_duration", "cv_link"]);
     } else if (currentStep === 3) {
       if (companiesOrder.length !== COMPANIES_LIST.length) {
         return false;
@@ -231,25 +223,6 @@ export default function RegisterPage() {
     setValue("skills", newSkills);
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setCvFile(file);
-      setShowCvUploadWarning(false);
-      clearErrors("cv_file");
-    }
-  };
-
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      setCvFile(file);
-      setShowCvUploadWarning(false);
-    }
-  };
-
   const moveCompany = (index: number, direction: "up" | "down") => {
     const newIndex = direction === "up" ? index - 1 : index + 1;
     if (newIndex < 0 || newIndex >= companiesOrder.length) return;
@@ -327,19 +300,6 @@ export default function RegisterPage() {
   const handleFormSubmit = handleSubmit(async () => {
     if (currentStep !== TOTAL_STEPS - 1) return;
 
-    if (!cvFile) {
-      return; // CV warning will be shown inline below
-    }
-
-    if (cvFile.size > 4 * 1024 * 1024) {
-      return; // File too large warning (could add validation error)
-    }
-
-    const allowedTypes = ["application/pdf", "image/jpeg", "image/png"];
-    if (!allowedTypes.includes(cvFile.type)) {
-      return; // Invalid type warning (could add validation error)
-    }
-
     setSubmissionError("");
     setIsDeclarationChecked(false);
     setShowConfirmation(true);
@@ -371,7 +331,7 @@ export default function RegisterPage() {
       const formattedCompaniesOrder = companiesOrder.map((name, index) => `${index + 1}-${name.toLowerCase()}`);
       formData.append("companies_ratings", JSON.stringify(formattedCompaniesOrder));
       formData.append("expertise_fields", JSON.stringify(selectedFields));
-      formData.append("cv_file", cvFile!);
+      formData.append("cv_link", data.cv_link.trim());
 
       const response = await fetch("/api/register", {
         method: "POST",
@@ -1002,28 +962,23 @@ export default function RegisterPage() {
                       {t("regCvUpload")}
                       <span className="text-red-500 ms-1">*</span>
                     </label>
-                    <div
-                      className={`file-drop-area ${dragOver ? "dragover" : ""}`}
-                      onDrop={handleDrop}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setDragOver(true);
-                      }}
-                      onDragLeave={() => setDragOver(false)}
-                    >
-                      <UploadCloud className="w-12 h-12 text-gray-400 mb-4" />
-                      <span className={`text-lg font-semibold mb-2 break-all ${cvFile ? "text-brand" : "text-gray-800"}`}>
-                        {cvFile ? cvFile.name : t("regFileMsg")}
-                      </span>
-                      <span className="text-sm text-gray-400">{t("regFileFormat")}</span>
-                      <input
-                        type="file"
-                        accept=".pdf,image/jpeg,image/png"
-                        onChange={handleFileChange}
-                        className="absolute inset-0 opacity-0 cursor-pointer"
-                      />
-                    </div>
-                    {!cvFile && showCvUploadWarning && <p className="text-red-600 text-sm mt-2">{t("regErrorCVRequired")}</p>}
+                    <input
+                      type="url"
+                      inputMode="url"
+                      dir="ltr"
+                      placeholder="https://drive.google.com/..."
+                      {...register("cv_link", {
+                        // Clear the error while typing, so the layout does not jump under the Next button on blur.
+                        onChange: () => {
+                          if (errors.cv_link) void trigger("cv_link");
+                        },
+                      })}
+                      className={`w-full px-4 py-3.5 text-lg border-2 rounded-xl bg-gray-50 focus:bg-white focus:ring-4 outline-none transition ${
+                        errors.cv_link ? "border-red-400 focus:border-red-400 focus:ring-red-100" : "border-gray-200 focus:border-brand focus:ring-brand/10"
+                      }`}
+                    />
+                    <p className="text-sm text-gray-500 mt-2">{t("regCvLinkHint")}</p>
+                    {errors.cv_link && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.cv_link.message)}</p>}
                   </div>
                 </div>
               </div>
@@ -1197,7 +1152,7 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   onClick={handleSubmitClick}
-                  disabled={isSubmitting || !cvFile}
+                  disabled={isSubmitting}
                   className="px-8 py-3 text-base font-semibold rounded-full bg-brand text-white hover:bg-brand-light transition shadow-md shadow-brand/25 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? t("regBtnUploading") : t("regBtnSubmit")}

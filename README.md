@@ -41,3 +41,12 @@ npm run dev
 - Storage bucket: `cv_uploads`
 - Table: `public.registrations`
 - Server uses `SUPABASE_SECRET_KEY`; keep it private.
+
+## Team admin panel
+
+`/admin` lists student applications, company requests and contact messages, with search and a spreadsheet download.
+Set `ADMIN_PASSWORD` (8 characters or more) in the Vercel environment variables to switch it on. Without it the page stays locked.
+
+## CVs
+
+Students paste a link to their CV (for example a Google Drive link). The site stores the link in `registrations.cv_url` and uploads no files.

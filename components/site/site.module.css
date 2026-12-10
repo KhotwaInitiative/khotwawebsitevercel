@@ -801,3 +801,9 @@
 .contact a + a { margin-top: 4px; }
 .contact a { min-height: 36px; }
 .preview .contact .contactLink { margin-top: 0; font-size: 18px; font-weight: 500; }
+
+/* AI Club logo in the footer corner: Khotwa is an initiative of the club. */
+.preview .aiClub { display: inline-flex; align-items: center; gap: 12px; font-size: 12px; opacity: .85; }
+.preview .aiClub img { height: 40px; width: auto; }
+.preview .footerBottom { align-items: center; }
+@media (max-width: 640px) { .preview .footerBottom { align-items: flex-start; } .preview .aiClub img { height: 34px; } }
