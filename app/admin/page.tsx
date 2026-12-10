@@ -4,10 +4,11 @@ import Link from "next/link";
 import AdminLogin from "@/components/admin/AdminLogin";
 import LogoutButton from "@/components/admin/LogoutButton";
 import RegistrationSwitch from "@/components/admin/RegistrationSwitch";
+import AdminBoard from "@/components/admin/AdminBoard";
 import { isAdminConfigured, isAdminSignedIn } from "@/lib/admin-auth";
-import { ADMIN_TABS, AdminTab, Row, TAB_TABLE, cellText, fetchAllRows, filterRows } from "@/lib/admin-data";
+import { ADMIN_TABS, AdminTab, Row, cellText, fetchAllRows } from "@/lib/admin-data";
 import { getRegistrationOpen } from "@/lib/registration-status";
-import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabase-server";
+import { isSupabaseConfigured } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +16,6 @@ export const metadata: Metadata = {
   title: "لوحة الفريق | خطوة",
   robots: { index: false, follow: false },
 };
-
-const PER_PAGE = 50;
 
 const TAB_LABEL: Record<AdminTab, string> = {
   students: "طلبات الطلاب",
@@ -156,203 +155,114 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) || "";
   const requested = one(params.tab);
-  const tab: AdminTab = (ADMIN_TABS as readonly string[]).includes(requested) ? (requested as AdminTab) : "students";
-  const query = one(params.q).slice(0, 100);
+  const initialTab: AdminTab = (ADMIN_TABS as readonly string[]).includes(requested) ? (requested as AdminTab) : "students";
 
-  let rows: Row[] = [];
-  const counts: Partial<Record<AdminTab, number | null>> = {};
-  let failed = false;
-  // All reads run at the same time, so switching tabs waits for one round trip instead of three.
-  const countOthers = Promise.all(
-    ADMIN_TABS.filter(other => other !== tab).map(async other => {
-      const { count, error } = await supabaseAdmin.from(TAB_TABLE[other]).select("*", { count: "exact", head: true });
-      counts[other] = error ? null : count;
-    })
-  );
-  const [rowsResult, , registrationOpen] = await Promise.all([
-    fetchAllRows(tab).then(
-      value => ({ ok: true as const, value }),
-      error => ({ ok: false as const, error })
-    ),
-    countOthers.catch(error => console.error("Admin count error:", error)),
+  // Every tab is read at once, so switching between them in the browser is instant.
+  const [registrationOpen, ...results] = await Promise.all([
     getRegistrationOpen(),
+    ...ADMIN_TABS.map(item =>
+      fetchAllRows(item).then(
+        rows => ({ ok: true as const, rows }),
+        error => {
+          console.error(`Admin read error (${item}):`, error);
+          return { ok: false as const, rows: [] as Row[] };
+        }
+      )
+    ),
   ]);
-  if (rowsResult.ok) {
-    rows = rowsResult.value;
-    counts[tab] = rows.length;
-  } else {
-    console.error("Admin read error:", rowsResult.error);
-    failed = true;
-  }
-  const matches = filterRows(rows, query);
-  const pages = Math.max(1, Math.ceil(matches.length / PER_PAGE));
-  const page = Math.min(pages, Math.max(1, Number.parseInt(one(params.page), 10) || 1));
-  const visible = matches.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  const href = (next: { tab?: AdminTab; page?: number; q?: string }) => {
-    const search = new URLSearchParams();
-    search.set("tab", next.tab ?? tab);
-    const q = next.q ?? (next.tab ? "" : query);
-    if (q) search.set("q", q);
-    if (next.page && next.page > 1) search.set("page", String(next.page));
-    return `/admin?${search.toString()}`;
+  const data = Object.fromEntries(ADMIN_TABS.map((item, index) => [item, results[index]])) as Record<AdminTab, { ok: boolean; rows: Row[] }>;
+
+  const panel = (tab: AdminTab) => {
+    const { ok, rows } = data[tab];
+    const summary = SUMMARY[tab];
+    if (!ok) {
+      return (
+        <div className="mt-3 bg-white rounded-2xl p-8 text-gray-600">
+          تعذر قراءة البيانات حدّث الصفحة بعد قليل
+        </div>
+      );
+    }
+    if (rows.length === 0) return <div className="mt-3 bg-white rounded-2xl p-10 text-center text-gray-500">لا توجد طلبات بعد</div>;
+    return (
+      <ul className="mt-3 space-y-2">
+        {rows.map(row => (
+          <li key={String(row.id)} data-search={Object.values(row).map(cellText).join(" ").toLowerCase()}>
+            <details className="group bg-white rounded-2xl open:shadow-md">
+              <summary className="cursor-pointer list-none p-4 sm:px-5 grid grid-cols-2 sm:grid-cols-[1.4fr_1.2fr_1.2fr_1fr_auto] gap-x-4 gap-y-1 items-center [&::-webkit-details-marker]:hidden">
+                {summary.map((column, index) => (
+                  <span
+                    key={column.key}
+                    dir={column.ltr ? "ltr" : undefined}
+                    className={`truncate ${column.ltr ? "text-end sm:text-start" : ""} ${index === 0 ? "font-bold text-brand" : "text-sm text-gray-600"}`}
+                    title={show(row, column.key)}
+                  >
+                    {show(row, column.key) || "–"}
+                  </span>
+                ))}
+                <span className="col-span-2 sm:col-span-1 flex items-center justify-between sm:justify-end gap-3 text-xs text-gray-400">
+                  {typeof row.created_at === "string" ? dateFormat.format(new Date(row.created_at)) : ""}
+                  <span className="text-brand group-open:rotate-180" aria-hidden="true">
+                    ▾
+                  </span>
+                </span>
+              </summary>
+              <div className="border-t border-gray-100 p-4 sm:p-5">
+                {tab === "students" && isWebLink(row.cv_url) && (
+                  <a
+                    href={row.cv_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block mb-4 px-5 py-2 text-sm font-semibold rounded-full bg-brand text-white transition hover:bg-brand-light"
+                  >
+                    فتح السيرة الذاتية
+                  </a>
+                )}
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
+                  {DETAILS[tab].map(column => {
+                    const text = show(row, column.key);
+                    const long = text.length > 60;
+                    return (
+                      <div key={column.key} className={long ? "sm:col-span-2" : ""}>
+                        <dt className="text-xs font-semibold text-gray-400">{column.label}</dt>
+                        <dd className="mt-0.5 text-gray-800 break-words whitespace-pre-wrap" dir={column.ltr ? "ltr" : undefined} style={column.ltr ? { textAlign: "right" } : undefined}>
+                          {isWebLink(row[column.key]) ? (
+                            <a href={row[column.key] as string} target="_blank" rel="noopener noreferrer" className="text-[#F24E24] hover:underline">
+                              {text}
+                            </a>
+                          ) : Array.isArray(row[column.key]) && (row[column.key] as unknown[]).length > 0 ? (
+                            <span className="flex flex-wrap gap-1.5">
+                              {(row[column.key] as unknown[]).map((item, index) => (
+                                <bdi key={index} className="px-2.5 py-1 rounded-full bg-[#f0f0f0] text-sm">
+                                  {cellText([item])}
+                                </bdi>
+                              ))}
+                            </span>
+                          ) : (
+                            text || "–"
+                          )}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+    );
   };
-  const summary = SUMMARY[tab];
 
   return (
     <Shell signedIn>
       <main className="max-w-6xl mx-auto px-5 py-8">
         <RegistrationSwitch open={registrationOpen} />
-        <nav className="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="الأقسام">
-          {ADMIN_TABS.map(item => {
-            const active = item === tab;
-            return (
-              <Link
-                key={item}
-                href={href({ tab: item })}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-2xl p-5 transition border-2 ${
-                  active ? "bg-brand text-white border-brand" : "bg-white text-brand border-transparent hover:border-brand/20"
-                }`}
-              >
-                <span className={`block text-sm font-semibold ${active ? "text-white/70" : "text-gray-500"}`}>{TAB_LABEL[item]}</span>
-                <span className="block mt-1 text-4xl font-bold tabular-nums">{counts[item] ?? "–"}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="mt-6 flex flex-col sm:flex-row gap-3 sm:items-center">
-          <form action="/admin" method="get" className="flex flex-1 gap-2" role="search">
-            <input type="hidden" name="tab" value={tab} />
-            <input
-              type="search"
-              name="q"
-              defaultValue={query}
-              placeholder="ابحث بالاسم أو الجامعة أو الجوال"
-              aria-label="بحث"
-              className="flex-1 min-w-0 px-4 py-3 border-2 border-white rounded-full bg-white outline-none transition focus:border-brand"
-            />
-            <button type="submit" className="px-6 py-3 text-sm font-semibold rounded-full bg-brand text-white transition hover:bg-brand-light">
-              بحث
-            </button>
-          </form>
-          <a
-            href={`/api/admin/export?tab=${tab}`}
-            className="px-6 py-3 text-sm font-semibold text-center rounded-full bg-[#F24E24] text-white transition hover:bg-brand"
-          >
-            تنزيل Excel
-          </a>
-        </div>
-
-        <p className="mt-5 text-sm text-gray-600" aria-live="polite">
-          {failed
-            ? "تعذر قراءة البيانات"
-            : query
-              ? `${matches.length} نتيجة من ${rows.length}`
-              : `${rows.length} ${TAB_LABEL[tab]}`}
-          {query && (
-            <Link href={href({ q: "", tab })} className="ms-3 font-semibold text-[#F24E24] hover:underline">
-              مسح البحث
-            </Link>
-          )}
-        </p>
-
-        {failed ? (
-          <div className="mt-3 bg-white rounded-2xl p-8 text-gray-600">
-            تأكد أن الجداول موجودة في Supabase بتشغيل scripts/migration-site-forms.sql ثم حدّث الصفحة
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="mt-3 bg-white rounded-2xl p-10 text-center text-gray-500">{query ? "لا توجد نتائج" : "لا توجد طلبات بعد"}</div>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {visible.map(row => (
-              <li key={String(row.id)}>
-                <details className="group bg-white rounded-2xl open:shadow-md transition-shadow">
-                  <summary className="cursor-pointer list-none p-4 sm:px-5 grid grid-cols-2 sm:grid-cols-[1.4fr_1.2fr_1.2fr_1fr_auto] gap-x-4 gap-y-1 items-center [&::-webkit-details-marker]:hidden">
-                    {summary.map((column, index) => (
-                      <span
-                        key={column.key}
-                        dir={column.ltr ? "ltr" : undefined}
-                        className={`truncate ${column.ltr ? "text-end sm:text-start" : ""} ${index === 0 ? "font-bold text-brand" : "text-sm text-gray-600"}`}
-                        title={show(row, column.key)}
-                      >
-                        {show(row, column.key) || "–"}
-                      </span>
-                    ))}
-                    <span className="col-span-2 sm:col-span-1 flex items-center justify-between sm:justify-end gap-3 text-xs text-gray-400">
-                      {typeof row.created_at === "string" ? dateFormat.format(new Date(row.created_at)) : ""}
-                      <span className="text-brand transition-transform group-open:rotate-180" aria-hidden="true">
-                        ▾
-                      </span>
-                    </span>
-                  </summary>
-                  <div className="border-t border-gray-100 p-4 sm:p-5">
-                    {tab === "students" && isWebLink(row.cv_url) && (
-                      <a
-                        href={row.cv_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-block mb-4 px-5 py-2 text-sm font-semibold rounded-full bg-brand text-white transition hover:bg-brand-light"
-                      >
-                        فتح السيرة الذاتية
-                      </a>
-                    )}
-                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
-                      {DETAILS[tab].map(column => {
-                        const text = show(row, column.key);
-                        const long = text.length > 60;
-                        return (
-                          <div key={column.key} className={long ? "sm:col-span-2" : ""}>
-                            <dt className="text-xs font-semibold text-gray-400">{column.label}</dt>
-                            <dd className="mt-0.5 text-gray-800 break-words whitespace-pre-wrap" dir={column.ltr ? "ltr" : undefined} style={column.ltr ? { textAlign: "right" } : undefined}>
-                              {isWebLink(row[column.key]) ? (
-                                <a href={row[column.key] as string} target="_blank" rel="noopener noreferrer" className="text-[#F24E24] hover:underline">
-                                  {text}
-                                </a>
-                              ) : Array.isArray(row[column.key]) && (row[column.key] as unknown[]).length > 0 ? (
-                                <span className="flex flex-wrap gap-1.5">
-                                  {(row[column.key] as unknown[]).map((item, index) => (
-                                    <bdi key={index} className="px-2.5 py-1 rounded-full bg-[#f0f0f0] text-sm">
-                                      {cellText([item])}
-                                    </bdi>
-                                  ))}
-                                </span>
-                              ) : (
-                                text || "–"
-                              )}
-                            </dd>
-                          </div>
-                        );
-                      })}
-                    </dl>
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {pages > 1 && (
-          <nav className="mt-6 flex items-center justify-center gap-4 text-sm" aria-label="الصفحات">
-            {page > 1 ? (
-              <Link href={href({ page: page - 1 })} className="px-5 py-2 rounded-full bg-white font-semibold text-brand hover:bg-brand hover:text-white transition">
-                السابق
-              </Link>
-            ) : (
-              <span className="px-5 py-2 rounded-full bg-white/50 text-gray-400">السابق</span>
-            )}
-            <span className="text-gray-600 tabular-nums">
-              صفحة {page} من {pages}
-            </span>
-            {page < pages ? (
-              <Link href={href({ page: page + 1 })} className="px-5 py-2 rounded-full bg-white font-semibold text-brand hover:bg-brand hover:text-white transition">
-                التالي
-              </Link>
-            ) : (
-              <span className="px-5 py-2 rounded-full bg-white/50 text-gray-400">التالي</span>
-            )}
-          </nav>
-        )}
+        <AdminBoard
+          initialTab={initialTab}
+          initialQuery={one(params.q).slice(0, 100)}
+          tabs={ADMIN_TABS.map(item => ({ key: item, label: TAB_LABEL[item], count: data[item].ok ? data[item].rows.length : null }))}
+          panels={{ students: panel("students"), companies: panel("companies"), messages: panel("messages") }}
+        />
       </main>
     </Shell>
   );
