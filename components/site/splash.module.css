@@ -5,6 +5,8 @@
   display: grid;
   place-items: center;
   background: #fff;
+  /* Never catches taps, so the page under it always works. */
+  pointer-events: none;
   animation: splashOut .35s ease .95s forwards;
 }
 .logo {

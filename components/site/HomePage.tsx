@@ -15,7 +15,6 @@ export default function HomePage() {
   const { lang, t, toggleLang } = useLanguage();
   const ar = lang === "ar";
   const [menuOpen, setMenuOpen] = useState(false);
-  const [openGoal, setOpenGoal] = useState<number | null>(1);
   const [activeStory, setActiveStory] = useState(1);
   const rootRef = useRef<HTMLDivElement>(null);
   const previousLanguage = useRef(lang);
@@ -202,7 +201,7 @@ export default function HomePage() {
 
         <section className={styles.purpose} id="goals" aria-labelledby="goals-title"><div className={`${styles.container} ${styles.purposeGrid}`}>
           <div className={styles.purposeIntro} data-language-copy><div className={styles.sectionLabel}>{say("ليش خطوة؟", "WHY KHOTWA?")}</div><h2 id="goals-title">{say("وش تطلع به", "What you take away")}<br /><span>{say("من هالأسبوع؟", "from the week")}</span></h2><p>{say("الجامعة تعطيك الأساس وخطوة توريك كيف يُستخدم", "University gives you the foundation and Khotwa shows you how it gets used")}</p></div>
-          <div className={styles.goalList}>{goals.map(([title, text], index) => { const number = index + 1; return <div className={styles.goal} key={number}><h3><button onClick={() => setOpenGoal(openGoal === number ? null : number)} id={`goal-trigger-${number}`} aria-expanded={openGoal === number} aria-controls={`goal-${number}`}><span className={styles.goalNumber}>0{number}</span><span>{title}</span><Plus size={20} aria-hidden="true" /></button></h3><div id={`goal-${number}`} className={styles.goalReveal} data-open={openGoal === number} inert={openGoal !== number} aria-hidden={openGoal !== number} role="region" aria-labelledby={`goal-trigger-${number}`}><div className={styles.goalClip}><p>{text}</p></div></div></div>; })}</div>
+          <div className={styles.goalList}>{goals.map(([title, text], index) => { const number = index + 1; return <details className={styles.goal} key={number} name="khotwa-goals" open={index === 0}><summary><span className={styles.goalNumber}>0{number}</span><span>{title}</span><Plus size={20} aria-hidden="true" /></summary><div className={styles.goalClip}><p>{text}</p></div></details>; })}</div>
           <div className={styles.servicePhoto}><Image src="/image/2.jpg" fill sizes="(max-width: 760px) 90vw, 40vw" alt={say("مشاركون داخل بيئة العمل", "Participants in a workplace")} /></div>
         </div></section>
 
