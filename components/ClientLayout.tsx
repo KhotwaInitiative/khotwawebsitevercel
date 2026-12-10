@@ -3,14 +3,18 @@
 import LanguageProvider, { useLanguage } from "./LanguageProvider";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
+import Splash from "./site/Splash";
 
 function LayoutInner({ children }: { children: React.ReactNode }) {
   const { lang } = useLanguage();
   const pathname = usePathname();
   const isRegister = /^\/(register|admin)\/?$/.test(pathname || "");
+  // The loading screen plays on first load and again each time the visitor moves to another page. The team's admin panel stays instant.
+  const showSplash = !(pathname || "").startsWith("/admin");
 
   return (
     <div className={`${lang === "en" ? "font-inter" : "font-cairo"}${isRegister ? " new-identity" : ""}`}>
+      {showSplash && <Splash key={pathname} />}
       {children}
       {/* Khotwa is an initiative of the AI Club: its logo sits in the bottom corner of every page. The homepage carries it in its own footer. */}
       {pathname !== "/" && (
