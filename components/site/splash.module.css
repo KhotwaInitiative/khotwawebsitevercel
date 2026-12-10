@@ -5,13 +5,13 @@
   display: grid;
   place-items: center;
   background: #fff;
-  animation: splashOut .45s ease 1.25s forwards;
+  animation: splashOut .35s ease .95s forwards;
 }
 .logo {
   width: min(46vw, 220px);
   height: auto;
   transform-origin: 50% 100%;
-  animation: splashIn .35s ease-out both, splashBounce .8s cubic-bezier(.3, 0, .3, 1) .35s both;
+  animation: splashIn .25s ease-out both, splashBounce .65s cubic-bezier(.3, 0, .3, 1) .25s both;
 }
 .club {
   position: absolute;
@@ -19,7 +19,7 @@
   inset-inline: 0;
   display: flex;
   justify-content: center;
-  animation: splashIn .5s ease-out .15s both;
+  animation: splashIn .35s ease-out .1s both;
 }
 .club img { height: 34px; width: auto; }
 
