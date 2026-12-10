@@ -826,7 +826,27 @@
 .preview .step:nth-child(2) { background: var(--orange); color: var(--white); }
 .preview .step:nth-child(2) .stepNumber { color: inherit; }
 
-/* Every image is black and white, as in the design file. */
-.preview img { filter: grayscale(1); }
+/* Every image is black and white, as in the design file, and turns to colour while the mouse is over it. */
+.preview img { filter: grayscale(1); transition: filter 450ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .preview :hover > img, .preview img:hover { filter: grayscale(0); }
+}
+
+/* Participant stories: one slide at a time, swipe on phones, drag with the mouse, arrows and dots. */
+.storySlider { position: relative; min-width: 0; border-radius: 20px; box-shadow: 0 16px 38px #00000012; }
+.storyTrack { display: flex; gap: 16px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: 20px; cursor: grab; outline: none; }
+.storyTrack::-webkit-scrollbar { display: none; }
+.storyTrack:focus-visible { box-shadow: 0 0 0 3px var(--orange); }
+.storyTrack[data-dragging=true] { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.storyTrack .storySlide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; box-shadow: none; display: flex; flex-direction: column; }
+.storySlide blockquote { flex: 1; }
+.storyDots { display: inline-flex; align-items: center; margin-inline-end: 4px; }
+.featuredStory .storyControls .storyDot { width: 24px; height: 36px; border: 0; padding: 0; background: transparent; display: grid; place-items: center; box-shadow: none; transform: none; }
+.featuredStory .storyControls .storyDot::before { content: ''; width: 8px; height: 8px; border-radius: 99px; background: #ffffff59; transition: width 260ms var(--motion-ease), background-color 200ms ease; }
+.featuredStory .storyControls .storyDot[aria-current=true]::before { width: 20px; background: var(--orange); }
+.featuredStory .storyControls .storyDot:hover { background: transparent; transform: none; box-shadow: none; }
+.featuredStory .storyControls .storyDot:hover::before { background: #ffffffb3; }
+.featuredStory .storyControls .storyDot[aria-current=true]:hover::before { background: var(--orange); }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* The Khotwa wordmark keeps its orange dots. */
 .preview img[src$="arabic.svg"] { filter: none; }

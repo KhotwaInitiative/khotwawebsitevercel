@@ -298,5 +298,11 @@ body { background: #fff; color: #000; }
 .new-identity .h-full.bg-brand { background: #f24e24; }
 .new-identity form button.rounded-full.bg-brand { background: #f24e24; color: #000; }
 .new-identity form button.rounded-full.bg-brand:hover { background: #000; color: #fff; }
-.new-identity img { filter: grayscale(1); }
+.new-identity img { filter: grayscale(1); transition: filter 450ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .new-identity :hover > img, .new-identity img:hover { filter: grayscale(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-identity img { transition: none; }
+}
 .new-identity img[src$="arabic.svg"], .new-identity img[src$="arabic-white.svg"] { filter: none; }

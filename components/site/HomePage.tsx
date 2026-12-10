@@ -19,9 +19,8 @@ export default function HomePage() {
   const [activeStory, setActiveStory] = useState(1);
   const rootRef = useRef<HTMLDivElement>(null);
   const previousLanguage = useRef(lang);
-  const storyRef = useRef<HTMLElement>(null);
-  const storyHeight = useRef<number | null>(null);
-  const storyAnimation = useRef<Animation | null>(null);
+  const storyTrack = useRef<HTMLDivElement>(null);
+  const storyDrag = useRef<{ x: number; scroll: number; moved: number } | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const say = (arabic: string, english: string) => ar ? arabic : english;
@@ -57,28 +56,6 @@ export default function HomePage() {
     });
   }, [lang]);
 
-  useLayoutEffect(() => {
-    const node = storyRef.current;
-    if (!node) return;
-    const from = storyAnimation.current ? node.getBoundingClientRect().height : storyHeight.current;
-    storyAnimation.current?.cancel();
-    const to = node.getBoundingClientRect().height;
-    storyHeight.current = to;
-    if (from === null || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const animation = node.animate([{ height: `${from}px` }, { height: `${to}px` }], {
-      duration: 280,
-      easing: "cubic-bezier(.2,.7,.2,1)",
-    });
-    storyAnimation.current = animation;
-    animation.onfinish = () => { if (storyAnimation.current === animation) storyAnimation.current = null; };
-    node.querySelectorAll<HTMLElement>("blockquote, figcaption > div:first-child").forEach(copy => {
-      copy.getAnimations().forEach(current => current.cancel());
-      copy.animate([{ opacity: 0.2, transform: "translateY(5px)" }, { opacity: 1, transform: "translateY(0)" }], {
-        duration: 240,
-        easing: "ease-out",
-      });
-    });
-  }, [activeStory, lang]);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -96,6 +73,62 @@ export default function HomePage() {
       });
     };
   }, []);
+
+  const STORY_COUNT = 2;
+  const storySlides = () => Array.from(storyTrack.current?.querySelectorAll<HTMLElement>("[data-story]") || []);
+  const goToStory = (number: number) => {
+    const target = ((number - 1 + STORY_COUNT) % STORY_COUNT) + 1;
+    const track = storyTrack.current;
+    const slide = storySlides()[target - 1];
+    setActiveStory(target);
+    if (!track || !slide) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollTo({ left: track.scrollLeft + slide.getBoundingClientRect().left - track.getBoundingClientRect().left, behavior: smooth ? "smooth" : "auto" });
+  };
+  // Keep the counter and dots in step with swipes and scrolling.
+  const onStoryScroll = () => {
+    const track = storyTrack.current;
+    if (!track || storyDrag.current) return;
+    const left = track.getBoundingClientRect().left;
+    let nearest = 1;
+    let best = Infinity;
+    storySlides().forEach((slide, index) => {
+      const distance = Math.abs(slide.getBoundingClientRect().left - left);
+      if (distance < best) { best = distance; nearest = index + 1; }
+    });
+    if (nearest !== activeStory) setActiveStory(nearest);
+  };
+  // Mouse users can drag the slides; touch screens swipe natively.
+  const onStoryPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    const track = storyTrack.current;
+    if (event.pointerType !== "mouse" || event.button !== 0 || !track || (event.target as HTMLElement).closest("button")) return;
+    storyDrag.current = { x: event.clientX, scroll: track.scrollLeft, moved: 0 };
+    track.setPointerCapture(event.pointerId);
+    track.dataset.dragging = "true";
+  };
+  const onStoryPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = storyDrag.current;
+    const track = storyTrack.current;
+    if (!drag || !track) return;
+    drag.moved = event.clientX - drag.x;
+    track.scrollLeft = drag.scroll - drag.moved;
+  };
+  const onStoryPointerUp = () => {
+    const drag = storyDrag.current;
+    const track = storyTrack.current;
+    if (!drag || !track) return;
+    storyDrag.current = null;
+    delete track.dataset.dragging;
+    // In Arabic the next story sits to the left, so dragging to the right brings it in.
+    const forward = ar ? drag.moved > 0 : drag.moved < 0;
+    goToStory(Math.abs(drag.moved) > 60 ? activeStory + (forward ? 1 : -1) : activeStory);
+  };
+  const onStoryKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const forward = (event.key === "ArrowLeft") === ar;
+    goToStory(activeStory + (forward ? 1 : -1));
+  };
 
   const companyHref = "/company";
   const studentCta = say("سجّل كطالب", "Join as a student");
@@ -173,7 +206,7 @@ export default function HomePage() {
           <div className={styles.servicePhoto}><Image src="/image/2.jpg" fill sizes="(max-width: 760px) 90vw, 40vw" alt={say("مشاركون داخل بيئة العمل", "Participants in a workplace")} /></div>
         </div></section>
 
-        <section className={`${styles.container} ${styles.stories}`} id="stories" aria-labelledby="stories-title"><div className={styles.testimonialIntro} data-language-copy><p className={styles.eyebrow}><span />{say("ناس جرّبوا خطوة", "PEOPLE WHO DID KHOTWA")}</p><h2 id="stories-title">{say("اسمعها", "Hear it")}<br /><span>{say("منهم", "from them")}</span></h2></div><figure ref={storyRef} className={styles.featuredStory} id="story-quote"><Quote size={34} aria-hidden="true" /><blockquote aria-live="polite">{t(`story${activeStory}Text`).replace(/^"|"$/g, "")}</blockquote><figcaption><div><strong>{t(`story${activeStory}Name`)}</strong><span>{t(`story${activeStory}Role`)}</span></div><div className={styles.storyControls}><span dir="ltr">0{activeStory} / 02</span><button onClick={()=>setActiveStory(activeStory===1?2:1)} aria-label={say("التجربة السابقة", "Previous story")}><ArrowRight size={17} aria-hidden="true" /></button><button onClick={()=>setActiveStory(activeStory===1?2:1)} aria-label={say("التجربة التالية", "Next story")}><ArrowLeft size={17} aria-hidden="true" /></button></div></figcaption></figure></section>
+        <section className={`${styles.container} ${styles.stories}`} id="stories" aria-labelledby="stories-title"><div className={styles.testimonialIntro} data-language-copy><p className={styles.eyebrow}><span />{say("ناس جرّبوا خطوة", "PEOPLE WHO DID KHOTWA")}</p><h2 id="stories-title">{say("اسمعها", "Hear it")}<br /><span>{say("منهم", "from them")}</span></h2></div><div className={styles.storySlider} role="region" aria-roledescription={say("شرائح", "carousel")} aria-label={say("تجارب المشاركين", "Participant stories")}><div ref={storyTrack} className={styles.storyTrack} id="story-quote" tabIndex={0} onScroll={onStoryScroll} onKeyDown={onStoryKey} onPointerDown={onStoryPointerDown} onPointerMove={onStoryPointerMove} onPointerUp={onStoryPointerUp} onPointerCancel={onStoryPointerUp}>{Array.from({ length: STORY_COUNT }, (_, index) => { const number = index + 1; const current = number === activeStory; return <figure key={number} data-story className={`${styles.featuredStory} ${styles.storySlide}`} aria-roledescription={say("شريحة", "slide")} aria-label={`${number} / ${STORY_COUNT}`} aria-hidden={!current} inert={!current}><Quote size={34} aria-hidden="true" /><blockquote>{t(`story${number}Text`).replace(/^"|"$/g, "")}</blockquote><figcaption><div><strong>{t(`story${number}Name`)}</strong><span>{t(`story${number}Role`)}</span></div><div className={styles.storyControls}><span className={styles.storyDots}>{Array.from({ length: STORY_COUNT }, (_, dot) => <button key={dot} type="button" className={styles.storyDot} aria-current={dot + 1 === activeStory} aria-label={say(`التجربة ${dot + 1}`, `Story ${dot + 1}`)} onClick={() => goToStory(dot + 1)} />)}</span><span dir="ltr">0{activeStory} / 0{STORY_COUNT}</span><button type="button" onClick={() => goToStory(activeStory - 1)} aria-label={say("التجربة السابقة", "Previous story")}>{ar ? <ArrowRight size={17} aria-hidden="true" /> : <ArrowLeft size={17} aria-hidden="true" />}</button><button type="button" onClick={() => goToStory(activeStory + 1)} aria-label={say("التجربة التالية", "Next story")}>{ar ? <ArrowLeft size={17} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</button></div></figcaption></figure>; })}</div><p className={styles.srOnly} aria-live="polite">{say(`التجربة ${activeStory} من ${STORY_COUNT}`, `Story ${activeStory} of ${STORY_COUNT}`)}</p></div></section>
 
         <AudiencePaths ar={ar} />
       </main>

@@ -69,6 +69,7 @@ const DETAILS: Record<AdminTab, Column[]> = {
 };
 
 const COLLABORATION: Record<string, string> = { hosting: "استضافة طلاب", expertise: "مشاركة خبرة", other: "أخرى" };
+const DURATION: Record<string, string> = { "One week": "أسبوع واحد", "Two weeks": "أسبوعان", "One month": "شهر واحد" };
 
 const dateFormat = new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
   timeZone: "Asia/Riyadh",
@@ -81,6 +82,13 @@ const dateFormat = new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
 const show = (row: Row, key: string) => {
   const text = cellText(row[key]);
   if (key === "collaboration_type") return COLLABORATION[text] || text;
+  if (key === "commitment_duration") {
+    const [duration, rest = ""] = text.split(" | continue after: ");
+    const weeks = DURATION[duration] || duration;
+    if (rest === "yes") return `${weeks} · يبغى يكمل بعدها`;
+    if (rest === "no") return `${weeks} · ما يبغى يكمل بعدها`;
+    return weeks;
+  }
   return text;
 };
 
@@ -154,21 +162,28 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   let rows: Row[] = [];
   const counts: Partial<Record<AdminTab, number | null>> = {};
   let failed = false;
-  try {
-    rows = await fetchAllRows(tab);
+  // All reads run at the same time, so switching tabs waits for one round trip instead of three.
+  const countOthers = Promise.all(
+    ADMIN_TABS.filter(other => other !== tab).map(async other => {
+      const { count, error } = await supabaseAdmin.from(TAB_TABLE[other]).select("*", { count: "exact", head: true });
+      counts[other] = error ? null : count;
+    })
+  );
+  const [rowsResult, , registrationOpen] = await Promise.all([
+    fetchAllRows(tab).then(
+      value => ({ ok: true as const, value }),
+      error => ({ ok: false as const, error })
+    ),
+    countOthers.catch(error => console.error("Admin count error:", error)),
+    getRegistrationOpen(),
+  ]);
+  if (rowsResult.ok) {
+    rows = rowsResult.value;
     counts[tab] = rows.length;
-    await Promise.all(
-      ADMIN_TABS.filter(other => other !== tab).map(async other => {
-        const { count, error } = await supabaseAdmin.from(TAB_TABLE[other]).select("*", { count: "exact", head: true });
-        counts[other] = error ? null : count;
-      })
-    );
-  } catch (error) {
-    console.error("Admin read error:", error);
+  } else {
+    console.error("Admin read error:", rowsResult.error);
     failed = true;
   }
-
-  const registrationOpen = await getRegistrationOpen();
   const matches = filterRows(rows, query);
   const pages = Math.max(1, Math.ceil(matches.length / PER_PAGE));
   const page = Math.min(pages, Math.max(1, Number.parseInt(one(params.page), 10) || 1));

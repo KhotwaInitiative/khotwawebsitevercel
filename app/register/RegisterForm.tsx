@@ -6,10 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod"; 
 import Link from "next/link";
 import Image from "next/image";
-import { Lock, CheckCircle, X, Check, ChevronUp, ChevronDown, ArrowLeft, ArrowRight } from "lucide-react";
+import { Lock, CheckCircle, X, Check, ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SAUDI_UNIVERSITIES, PROFESSIONAL_MAJORS } from "@/lib/university-and-majors";
 import { getAllSkillsGrouped } from "@/lib/skills";
+import CompanyRanking from "./CompanyRanking";
 
 const TOTAL_STEPS = 4;
 
@@ -66,7 +67,14 @@ const FullSchema = z.object({
   linkedin: z.string().default(""),
   skills: z.array(z.string()).min(1, "regErrorSkillsRequired").max(7, "regErrorSkillsMax"),
   experience_projects: z.string().optional().or(z.literal("")),
-  commitment_duration: z.string().min(1, "regErrorCommitmentRequired"),
+  commitment_duration: z.enum(["One week", "Two weeks"], {
+    required_error: "regErrorCommitmentRequired",
+    invalid_type_error: "regErrorCommitmentRequired",
+  }),
+  continue_after: z.enum(["yes", "no"], {
+    required_error: "regErrorContinueRequired",
+    invalid_type_error: "regErrorContinueRequired",
+  }),
   cv_link: z.string().trim().min(1, "regErrorCVRequired").regex(/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i, "regErrorCvLinkInvalid").max(500, "regErrorCvLinkInvalid"),
 }).superRefine((data, ctx) => {
   if (data.university === "Other" && !data.university_other.trim()) {
@@ -102,7 +110,6 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
   const [skillsDropdownOpen, setSkillsDropdownOpen] = useState(false);
   const [searchSkill, setSearchSkill] = useState("");
   const [companiesOrder, setCompaniesOrder] = useState<string[]>(COMPANIES_LIST);
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [selectedFields, setSelectedFields] = useState<SelectedField[]>([]);
 
   const {
@@ -138,7 +145,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
       if (watch("linkedin")) fieldsToCheck.push("linkedin");
       return trigger(fieldsToCheck as unknown as (keyof FormData)[]);
     } else if (currentStep === 2) {
-      return trigger(["skills", "experience_projects", "commitment_duration", "cv_link"]);
+      return trigger(["skills", "experience_projects", "commitment_duration", "continue_after", "cv_link"]);
     } else if (currentStep === 3) {
       if (companiesOrder.length !== COMPANIES_LIST.length) {
         return false;
@@ -222,40 +229,6 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
     setValue("skills", newSkills);
   };
 
-  const moveCompany = (index: number, direction: "up" | "down") => {
-    const newIndex = direction === "up" ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= companiesOrder.length) return;
-
-    const updatedList = [...companiesOrder];
-    const temp = updatedList[index];
-    updatedList[index] = updatedList[newIndex];
-    updatedList[newIndex] = temp;
-
-    setCompaniesOrder(updatedList);
-  };
-
-  const handleCompanyDragStart = (e: React.DragEvent, index: number) => {
-    setDraggedIndex(index);
-    e.dataTransfer.effectAllowed = "move";
-  };
-
-  const handleCompanyDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
-
-  const handleCompanyDrop = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    if (draggedIndex === null || draggedIndex === index) return;
-
-    const updatedList = [...companiesOrder];
-    const draggedItem = updatedList[draggedIndex];
-    updatedList.splice(draggedIndex, 1);
-    updatedList.splice(index, 0, draggedItem);
-
-    setCompaniesOrder(updatedList);
-    setDraggedIndex(null);
-  };
-
   const isFieldSelected = (fieldName: string) => {
     if (fieldName === "Other") {
       return selectedFields.some((f) => f.isCustom);
@@ -326,7 +299,8 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
       formData.append("linkedin", data.linkedin || "");
       formData.append("skills", JSON.stringify(data.skills));
       formData.append("experience_projects", data.experience_projects || "");
-      formData.append("commitment_duration", data.commitment_duration);
+      // No extra column in the database: the answer to "continue after?" is kept with the duration.
+      formData.append("commitment_duration", `${data.commitment_duration} | continue after: ${data.continue_after}`);
       const formattedCompaniesOrder = companiesOrder.map((name, index) => `${index + 1}-${name.toLowerCase()}`);
       formData.append("companies_ratings", JSON.stringify(formattedCompaniesOrder));
       formData.append("expertise_fields", JSON.stringify(selectedFields));
@@ -823,7 +797,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                           onFocus={() => setSkillsDropdownOpen(true)}
                           placeholder={t("regSkillsPlaceholder")}
                           disabled={skills.length >= 7}
-                          className="flex-1 px-4 py-3.5 text-lg border-2 border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:border-brand focus:ring-4 focus:ring-brand/10 outline-none transition disabled:opacity-60"
+                          className="flex-1 min-w-0 px-4 py-3.5 text-lg border-2 border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:border-brand focus:ring-4 focus:ring-brand/10 outline-none transition disabled:opacity-60"
                         />
                         <button
                           type="button"
@@ -833,7 +807,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                             }
                           }}
                           disabled={skills.length >= 7 || !skillInput.trim()}
-                          className="px-6 py-3.5 bg-brand text-white font-semibold rounded-xl hover:bg-brand-dark transition disabled:opacity-50"
+                          className="shrink-0 px-5 sm:px-6 py-3.5 bg-brand text-white font-semibold rounded-xl hover:bg-brand-dark transition disabled:opacity-50"
                         >
                           {lang === "ar" ? "إضافة" : "Add"}
                         </button>
@@ -951,9 +925,29 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                       <option value="">{t("regSelectDuration")}</option>
                       <option value="One week">{t("regCommitment1Week")}</option>
                       <option value="Two weeks">{t("regCommitment2Weeks")}</option>
-                      <option value="One month">{t("regCommitment1Month")}</option>
                     </select>
                     {errors.commitment_duration && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.commitment_duration.message)}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-800 mb-4">
+                      {t("regContinueAfter")}
+                      <span className="text-red-500 ms-1">*</span>
+                    </label>
+                    <div className="flex gap-8">
+                      {[
+                        { value: "yes", labelKey: "regContinueYes" },
+                        { value: "no", labelKey: "regContinueNo" },
+                      ].map((opt) => (
+                        <label key={opt.value} className="flex items-center cursor-pointer text-lg font-medium text-gray-800">
+                          <input type="radio" value={opt.value} {...register("continue_after", { onChange: () => { if (errors.continue_after) void trigger("continue_after"); } })} className="absolute opacity-0" />
+                          <span className="custom-radio" />
+                          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                          <span>{t(opt.labelKey as any)}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {errors.continue_after && <p className="text-red-600 text-sm mt-2">{getErrorText(errors.continue_after.message)}</p>}
                   </div>
 
                   <div>
@@ -993,47 +987,9 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                   {/* Companies */}
                   <div>
                     <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                      {lang === "ar" ? "(اسحب وأفلت أو استخدم الأسهم للترتيب)" : "(Drag & drop or use arrows to order)"}
+                      {lang === "ar" ? "اسحب الشركة أو استخدم الأسهم لترتيبها" : "Drag a company or use the arrows to order them"}
                     </h3>
-                    <div className="space-y-3">
-                      {companiesOrder.map((company, index) => (
-                        <div
-                          key={company}
-                          draggable
-                          onDragStart={(e) => handleCompanyDragStart(e, index)}
-                          onDragOver={handleCompanyDragOver}
-                          onDrop={(e) => handleCompanyDrop(e, index)}
-                          className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border-2 border-gray-200 hover:border-brand/50 transition cursor-grab active:cursor-grabbing select-none"
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="w-8 h-8 flex items-center justify-center bg-brand text-white font-bold rounded-full text-sm">
-                              {index + 1}
-                            </span>
-                            <span className="font-semibold text-gray-800">{company}</span>
-                          </div>
-                          <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
-                              disabled={index === 0}
-                              onClick={() => moveCompany(index, "up")}
-                              className="p-2 bg-white hover:bg-gray-100 rounded-lg border border-gray-200 disabled:opacity-30 disabled:pointer-events-none transition text-gray-600"
-                              title="Move Up"
-                            >
-                              <ChevronUp className="w-5 h-5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={index === companiesOrder.length - 1}
-                              onClick={() => moveCompany(index, "down")}
-                              className="p-2 bg-white hover:bg-gray-100 rounded-lg border border-gray-200 disabled:opacity-30 disabled:pointer-events-none transition text-gray-600"
-                              title="Move Down"
-                            >
-                              <ChevronDown className="w-5 h-5" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <CompanyRanking order={companiesOrder} onChange={setCompaniesOrder} ar={lang === "ar"} />
                   </div>
 
                   {/* Expertise Fields */}

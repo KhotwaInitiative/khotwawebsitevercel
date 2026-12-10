@@ -61,6 +61,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
     }
 
+    // Duration is one or two weeks, followed by the answer to "continue after the two weeks?"
+    if (!/^(One week|Two weeks) \| continue after: (yes|no)$/.test(commitment_duration)) {
+      return NextResponse.json({ error: "Please choose one or two weeks and answer whether you want to continue." }, { status: 400 });
+    }
+
     // Validate phone format (must start with 05 and be 10 digits)
     const phoneRegex = /^05\d{8}$/;
     if (!phoneRegex.test(phone_number)) {
