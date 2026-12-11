@@ -18,9 +18,12 @@
 .presidentText a { margin-top: 12px; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; border: 1px solid #ffffff40; border-radius: 999px; padding: 10px 20px; font-size: 15px; }
 .presidentText a:hover { background: #f24e24; border-color: #f24e24; }
 
-/* All sections share one 5 column grid so the whole team fits on one screen:
-   row 1 president + public relations + design, row 2 advisors */
-.sections { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px 20px; }
+/* All sections share one 6 column grid: row 1 president, row 2 public relations + product designer, row 3 advisors */
+.sections { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px 20px; }
+@media (min-width: 861px) {
+  .block:first-child { grid-column: 1 / -1; }
+  .block:first-child .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 .block { grid-column: span var(--n, 1); border-top: 1px solid #00000024; padding-top: 14px; min-width: 0; }
 .blockHead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
 .blockHead h2 { font-size: clamp(20px, 1.9vw, 28px); margin: 0; font-weight: 700; line-height: 1.2; }
