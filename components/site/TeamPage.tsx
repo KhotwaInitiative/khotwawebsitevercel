@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpLeft } from "lucide-react";
@@ -76,8 +77,9 @@ export default function TeamPage() {
             <h1>{say("فريق", "The team behind")} <span>{say("خطوة", "Khotwa")}</span></h1>
           </section>
 
+          <div className={team.sections}>
           {sections.map((g, i) => (
-            <section key={g.en} className={team.block} aria-label={ar ? g.ar : g.en}>
+            <section key={g.en} className={team.block} style={{ "--n": g.members.length } as CSSProperties} aria-label={ar ? g.ar : g.en}>
               <div className={team.blockHead}>
                 <span>0{i + 1}</span>
                 <h2>{ar ? g.ar : g.en}</h2>
@@ -86,6 +88,7 @@ export default function TeamPage() {
               <div className={team.grid}>{g.members.map((m) => <Card key={m.en} m={m} role={g.role} />)}</div>
             </section>
           ))}
+          </div>
         </div>
       </main>
 

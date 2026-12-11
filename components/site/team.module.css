@@ -1,6 +1,6 @@
-.main { padding-block: 150px 96px; }
-.intro { padding-block: 24px 48px; }
-.intro h1 { font-size: clamp(48px, 7vw, 104px); line-height: 1; font-weight: 700; margin: 0; }
+.main { padding-block: 148px 56px; }
+.intro { padding-block: 0 18px; }
+.intro h1 { font-size: clamp(40px, 4.4vw, 60px); line-height: 1; font-weight: 700; margin: 0; }
 .intro h1 span { color: #f24e24; }
 
 .president { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0; background: #000; color: #fff; border-radius: 24px; overflow: hidden; }
@@ -14,35 +14,41 @@
 .presidentText a { margin-top: 12px; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; border: 1px solid #ffffff40; border-radius: 999px; padding: 10px 20px; font-size: 15px; }
 .presidentText a:hover { background: #f24e24; border-color: #f24e24; }
 
-.block { margin-top: 80px; border-top: 1px solid #00000024; padding-top: 24px; }
-.blockHead { display: flex; align-items: baseline; gap: 20px; margin-bottom: 32px; }
-.blockHead span { color: #f24e24; font-size: 16px; font-weight: 600; }
-.blockHead h2 { font-size: clamp(32px, 3.6vw, 52px); margin: 0; font-weight: 700; line-height: 1.1; }
-.blockHead small { margin-inline-start: auto; font-size: 14px; color: #00000080; }
+/* All sections share one 5 column grid so the whole team fits on one screen:
+   row 1 president + public relations + design, row 2 advisors */
+.sections { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px 20px; }
+.block { grid-column: span var(--n, 1); border-top: 1px solid #00000024; padding-top: 14px; min-width: 0; }
+.blockHead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+.blockHead span { color: #f24e24; font-size: 14px; font-weight: 600; }
+.blockHead h2 { font-size: clamp(20px, 1.9vw, 28px); margin: 0; font-weight: 700; line-height: 1.2; }
+.blockHead small { display: none; }
 
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.grid { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 20px; }
 .card { border-radius: 18px; background: #f0f0f0; overflow: hidden; }
-.photo { aspect-ratio: 4 / 4.4; background: #e4e4e4; display: grid; place-items: center; overflow: hidden; }
-.photo img { width: 100%; height: 100%; object-fit: cover; }
+.photo { aspect-ratio: 5 / 4; background: #e4e4e4; display: grid; place-items: center; overflow: hidden; }
+.photo img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .photo span { font-size: 72px; font-weight: 700; color: #00000022; }
-.meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 20px; }
-.meta h3 { margin: 0; font-size: 20px; font-weight: 700; }
-.meta p { margin: 4px 0 0; font-size: 14px; color: #00000099; }
-.meta a { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #000; color: #fff; display: grid; place-items: center; }
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 14px; }
+.meta h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.meta p { margin: 3px 0 0; font-size: 12px; color: #00000099; }
+.meta a { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #000; color: #fff; display: grid; place-items: center; }
 .meta a:hover { background: #f24e24; }
 
 @media (max-width: 860px) {
   .president { grid-template-columns: 1fr; }
   .presidentPhoto { min-height: 0; aspect-ratio: 4 / 3.4; }
   .presidentText { padding: 28px 24px 32px; }
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .sections { grid-template-columns: 1fr; gap: 32px; }
+  .block { grid-column: auto; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 }
 @media (max-width: 560px) {
-  .main { padding-block: 120px 64px; }
-  .block { margin-top: 56px; }
-  .blockHead { gap: 12px; margin-bottom: 20px; }
-  .meta { padding: 12px 12px 14px; gap: 8px; }
-  .meta h3 { font-size: 15px; }
+  .photo { aspect-ratio: 1 / 1; }
+  .main { padding-block: 100px 48px; }
+  .sections { gap: 24px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .meta { padding: 10px 10px 12px; gap: 6px; }
+  .meta h3 { font-size: 14px; }
   .meta p { font-size: 12px; }
   .meta a { width: 32px; height: 32px; }
   .photo span { font-size: 48px; }
