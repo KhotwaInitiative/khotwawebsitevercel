@@ -8,25 +8,26 @@ import { advisors, Member, president, teams, Text } from "@/lib/team";
 import site from "./site.module.css";
 import styles from "./team.module.css";
 
-function Person({ member, ar, size = "normal" }: { member: Member; ar: boolean; size?: "large" | "normal" }) {
+function Card({ member, ar }: { member: Member; ar: boolean }) {
   const name = ar ? member.name.ar : member.name.en;
   const role = ar ? member.role.ar : member.role.en;
   return (
-    <li className={`${styles.person} ${size === "large" ? styles.personLarge : ""}`}>
+    <li className={styles.card}>
       <div className={styles.photo}>
         {member.photo ? (
-          <Image src={member.photo} alt={name} fill sizes={size === "large" ? "(max-width: 760px) 60vw, 280px" : "(max-width: 760px) 40vw, 200px"} />
+          <Image src={member.photo} alt={name} fill sizes="(max-width: 760px) 45vw, 340px" />
         ) : (
           <UserRound aria-hidden="true" strokeWidth={1.4} />
         )}
       </div>
-      <div className={styles.personText}>
-        <strong>{name}</strong>
-        <span>{role}</span>
+      <div className={styles.cardText}>
+        <div>
+          <strong>{name}</strong>
+          <span>{role}</span>
+        </div>
         {member.linkedin && (
-          <a href={member.linkedin} target="_blank" rel="noopener noreferrer" className={styles.linkedin} aria-label={`LinkedIn ${name}`}>
-            LinkedIn
-            <ArrowUpLeft size={16} aria-hidden="true" className={site.arrow} />
+          <a href={member.linkedin} target="_blank" rel="noopener noreferrer" className={styles.cardLink} aria-label={`${name} LinkedIn`}>
+            <ArrowUpLeft size={18} aria-hidden="true" className={site.arrow} />
           </a>
         )}
       </div>
@@ -39,6 +40,11 @@ export default function TeamPage() {
   const ar = lang === "ar";
   const say = (arabic: string, english: string) => (ar ? arabic : english);
   const text = (value: Text) => (ar ? value.ar : value.en);
+  const sections = [
+    { key: "advisors", title: say("المستشارون", "Advisors"), members: advisors },
+    ...teams.filter(team => team.members.length > 0).map(team => ({ key: team.key, title: text(team.name), members: team.members })),
+  ];
+  const leadName = text(president.name);
 
   return (
     <div className={`${site.preview} ${styles.page}`} dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
@@ -61,36 +67,37 @@ export default function TeamPage() {
             {say("رجوع", "Back")}
           </Link>
           <h1>
-            {say("الفريق ورا", "The team behind")} <span>{say("خطوة", "Khotwa")}</span>
+            {say("فريق", "Team")} <span>{say("خطوة", "Khotwa")}</span>
           </h1>
-          <p>{say("طلاب من جامعة الملك سعود اشتغلوا مع بعض عشان كل طالب يعيش أسبوعه الأول في بيئة العمل", "King Saud University students who worked together so every student can live their first week at work")}</p>
         </div>
 
-        <section className={styles.section} aria-labelledby="team-lead">
-          <h2 id="team-lead" className={styles.label}>{say("القيادة", "Leadership")}</h2>
-          <ul className={styles.leadGrid}>
-            <Person member={president} ar={ar} size="large" />
-          </ul>
+        <section className={styles.lead} aria-label={say("المؤسس", "Founder")}>
+          <div className={styles.leadPhoto}>
+            {president.photo ? <Image src={president.photo} alt={leadName} fill sizes="(max-width: 900px) 90vw, 420px" priority /> : <UserRound aria-hidden="true" strokeWidth={1.2} />}
+          </div>
+          <div className={styles.leadText}>
+            <span className={styles.leadKicker}>{text(president.role)}</span>
+            <h2>{leadName}</h2>
+            {president.linkedin && (
+              <a href={president.linkedin} target="_blank" rel="noopener noreferrer" className={styles.leadLink}>
+                LinkedIn
+                <span>
+                  <ArrowUpLeft size={20} aria-hidden="true" className={site.arrow} />
+                </span>
+              </a>
+            )}
+          </div>
         </section>
 
-        <section className={styles.section} aria-labelledby="team-advisors">
-          <h2 id="team-advisors" className={styles.label}>{say("المستشارون", "Advisors")}</h2>
-          <ul className={styles.grid}>
-            {advisors.map((member, index) => (
-              <Person key={index} member={member} ar={ar} />
-            ))}
-          </ul>
-        </section>
-
-        {teams.map(team => (
-          <section key={team.key} className={styles.team} aria-labelledby={`team-${team.key}`}>
-            <div className={styles.teamHead}>
-              <h2 id={`team-${team.key}`}>{text(team.name)}</h2>
-              <p>{text(team.about)}</p>
+        {sections.map((section, index) => (
+          <section key={section.key} className={styles.section} aria-labelledby={`team-${section.key}`}>
+            <div className={styles.sectionHead}>
+              <span className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
+              <h2 id={`team-${section.key}`}>{section.title}</h2>
             </div>
             <ul className={styles.grid}>
-              {team.members.map((member, index) => (
-                <Person key={index} member={member} ar={ar} />
+              {section.members.map((member, memberIndex) => (
+                <Card key={memberIndex} member={member} ar={ar} />
               ))}
             </ul>
           </section>

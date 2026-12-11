@@ -13,37 +13,35 @@ export type Member = {
 };
 export type Team = { key: string; name: Text; about: Text; members: Member[] };
 
-const placeholder = (role: Text): Member => ({ name: { ar: "اسم العضو", en: "Member name" }, role });
+const person = (ar: string, en: string, role: Text, linkedin?: string, photo?: string): Member => ({ name: { ar, en }, role, linkedin, photo });
+const advisor: Text = { ar: "مستشار", en: "Advisor" };
+const member: Text = { ar: "عضو", en: "Member" };
 
 export const president: Member = {
   name: { ar: "علي الربيعان", en: "Ali Alrubayan" },
-  role: { ar: "رئيس المبادرة", en: "President" },
+  role: { ar: "المؤسس ورئيس المبادرة", en: "Founder and President" },
+  photo: "/team/ali.jpg",
   linkedin: "https://www.linkedin.com/in/ali-alrubayan-55401228b/",
 };
 
 export const advisors: Member[] = [
-  placeholder({ ar: "مستشار", en: "Advisor" }),
-  placeholder({ ar: "مستشار", en: "Advisor" }),
-  placeholder({ ar: "مستشار", en: "Advisor" }),
+  person("نايف العبدالكريم", "Naif Alabdulkareem", advisor, "https://www.linkedin.com/in/naif-alabdulkareem-290771231", "/team/naif.jpg"),
+  person("عبدالرحمن العرجاني", "Abdulrhman Alarjani", advisor, "https://www.linkedin.com/in/abdulrhman-alarjani-832387327", "/team/alarjani.jpg"),
+  person("عبدالعزيز العجاجي", "Abdulaziz Alajaji", advisor, "https://www.linkedin.com/in/abdulaziz-swe", "/team/alajaji.jpg"),
 ];
 
+/** A team with no members yet is hidden on the page. */
 export const teams: Team[] = [
-  {
-    key: "relations",
-    name: { ar: "فريق العلاقات", en: "Relationships" },
-    about: { ar: "يبني الشراكات مع الشركات ويرتب أسبوع كل طالب", en: "Builds partnerships with companies and arranges each student’s week" },
-    members: [placeholder({ ar: "عضو", en: "Member" }), placeholder({ ar: "عضو", en: "Member" }), placeholder({ ar: "عضو", en: "Member" })],
-  },
   {
     key: "pr",
     name: { ar: "فريق العلاقات العامة", en: "Public Relations" },
     about: { ar: "يوصل قصة خطوة للطلاب والجامعة والإعلام", en: "Tells the Khotwa story to students and the university and the media" },
-    members: [placeholder({ ar: "عضو", en: "Member" }), placeholder({ ar: "عضو", en: "Member" }), placeholder({ ar: "عضو", en: "Member" })],
+    members: [person("محمد الموسى", "Mohammed Almousa", member, "https://www.linkedin.com/in/mohammed-almousa-b857523a4", "/team/almousa.jpg"), person("عبدالرحمن الربيعي", "Abdulrahman Alrubayyi", member, "https://www.linkedin.com/in/abdulrahmanalrubayyi", "/team/alrubayyi.jpg"), person("نواف البرقان", "Nawaf Albarqan", member, "https://www.linkedin.com/in/nawaf-albarqan-0a71b8338", "/team/nawaf.jpg")],
   },
   {
     key: "design",
     name: { ar: "فريق التصميم", en: "UI/UX and Graphic Design" },
     about: { ar: "يصمم هوية خطوة وموقعها ومحتواها", en: "Designs the Khotwa identity and website and content" },
-    members: [placeholder({ ar: "عضو", en: "Member" }), placeholder({ ar: "عضو", en: "Member" }), placeholder({ ar: "عضو", en: "Member" })],
+    members: [person("طاهر المدني", "Taher Almadani", { ar: "مصمم", en: "Designer" }, "https://www.linkedin.com/in/taheralmadani", "/team/taher.jpg")],
   },
 ];
