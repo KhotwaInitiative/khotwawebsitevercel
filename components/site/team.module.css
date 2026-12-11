@@ -19,9 +19,7 @@
 .sections { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px 20px; }
 .block { grid-column: span var(--n, 1); border-top: 1px solid #00000024; padding-top: 14px; min-width: 0; }
 .blockHead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
-.blockHead span { color: #f24e24; font-size: 14px; font-weight: 600; }
 .blockHead h2 { font-size: clamp(20px, 1.9vw, 28px); margin: 0; font-weight: 700; line-height: 1.2; }
-.blockHead small { display: none; }
 
 .grid { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 20px; }
 .card { border-radius: 18px; background: #f0f0f0; overflow: hidden; }

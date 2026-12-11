@@ -78,12 +78,10 @@ export default function TeamPage() {
           </section>
 
           <div className={team.sections}>
-          {sections.map((g, i) => (
+          {sections.map((g) => (
             <section key={g.en} className={team.block} style={{ "--n": g.members.length } as CSSProperties} aria-label={ar ? g.ar : g.en}>
               <div className={team.blockHead}>
-                <span>0{i + 1}</span>
                 <h2>{ar ? g.ar : g.en}</h2>
-                <small>{g.members.length} {say(g.members.length > 2 ? "أعضاء" : "عضو", g.members.length > 1 ? "members" : "member")}</small>
               </div>
               <div className={team.grid}>{g.members.map((m) => <Card key={m.en} m={m} role={g.role} />)}</div>
             </section>
