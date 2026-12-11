@@ -24,7 +24,7 @@ const teams: { ar: string; en: string; members: Member[] }[] = [
     { ar: "عبدالرحمن الربيّع", en: "Abdulrahman Alrubayyi", linkedin: "https://www.linkedin.com/in/abdulrahmanalrubayyi", photo: "/team/alrubayyi.jpg" },
     { ar: "نواف البرقان", en: "Nawaf Albarqan", linkedin: "https://www.linkedin.com/in/nawaf-albarqan-0a71b8338", photo: "/team/nawaf.jpg" },
   ] },
-  { ar: "التصميم", en: "Design", members: [
+  { ar: "مصمم المنتج", en: "Product Designer", members: [
     { ar: "طاهر المدني", en: "Taher Almadani", linkedin: "https://www.linkedin.com/in/taheralmadani", photo: "/team/taher.jpg" },
   ] },
 ];
