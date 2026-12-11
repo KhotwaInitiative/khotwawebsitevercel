@@ -862,3 +862,6 @@
     .goal[open]::details-content { block-size: auto; }
   }
 }
+
+/* "ليش خطوة؟" is the section heading and shows large */
+.preview .purposeIntro > h2 { font-size: clamp(46px, 6vw, 76px); line-height: 1.15; margin-top: 0; }
