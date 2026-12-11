@@ -58,7 +58,7 @@ export default function TeamPage() {
 
   return (
     <div className={styles.preview} dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
-      <header className={styles.header}>
+      <header className={`${styles.header} ${team.pinned}`}>
         <div className={`${styles.container} ${styles.headerInner}`}>
           <Link href="/" aria-label={say("خطوة — الرئيسية", "Khotwa — Home")}><Image src={`/preview/brand/${ar ? "arabic" : "english"}.svg`} alt={say("خطوة", "Khotwa")} width={124} height={40} className={styles.logo} priority /></Link>
           <nav className={styles.desktopNav} aria-label={say("القائمة الرئيسية", "Main navigation")}>

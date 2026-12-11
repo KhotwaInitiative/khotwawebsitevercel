@@ -1,4 +1,8 @@
-.main { padding-block: 148px 56px; }
+/* The header pill stays pinned at the top while scrolling, with a soft edge so it reads on white */
+.pinned.pinned.pinned { position: fixed; top: 20px; z-index: 60; border: 1px solid #0000000f; box-shadow: 0 8px 30px #00000014; }
+@media (max-width: 760px) { .pinned.pinned.pinned { top: 14px; } }
+
+.main { padding-block: 132px 56px; }
 .intro { padding-block: 0 18px; }
 .intro h1 { font-size: clamp(40px, 4.4vw, 60px); line-height: 1; font-weight: 700; margin: 0; }
 .intro h1 span { color: #f24e24; }
