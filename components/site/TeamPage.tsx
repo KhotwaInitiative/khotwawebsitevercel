@@ -1,9 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpLeft, Menu, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import styles from "./site.module.css";
 import team from "./team.module.css";
@@ -34,6 +34,33 @@ export default function TeamPage() {
   const { lang, toggleLang } = useLanguage();
   const ar = lang === "ar";
   const say = (a: string, e: string) => (ar ? a : e);
+  // Same header as the homepage: section links go back to the homepage, plus the menu button
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const links = [["about", say("عن خطوة", "About")], ["how", say("كيف تمشي", "How it works")], ["stories", say("تجارب", "Stories")]];
+  const teamLabel = say("الفريق", "Team");
+  const studentCta = say("سجّل كطالب", "Join as a student");
+  const companyCta = say("استضيفوا طالبًا", "Host a student");
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node) && !menuButton.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [menuOpen]);
 
   const Card = ({ m, role }: { m: Member; role: string }) => {
     const name = ar ? m.ar : m.en;
@@ -58,17 +85,16 @@ export default function TeamPage() {
 
   return (
     <div className={styles.preview} dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
-      <header className={`${styles.header} ${team.pinned}`}>
+      <header className={`${styles.header} ${team.pinned}`} data-menu-open={menuOpen}>
         <div className={`${styles.container} ${styles.headerInner}`}>
           <Link href="/" aria-label={say("خطوة — الرئيسية", "Khotwa — Home")}><Image src={`/preview/brand/${ar ? "arabic" : "english"}.svg`} alt={say("خطوة", "Khotwa")} width={124} height={40} className={styles.logo} priority /></Link>
-          <nav className={styles.desktopNav} aria-label={say("القائمة الرئيسية", "Main navigation")}>
-            <Link href="/">{say("الرئيسية", "Home")}</Link>
-            <Link href="/team" aria-current="page">{say("الفريق", "Team")}</Link>
-          </nav>
+          <nav aria-label={say("القائمة الرئيسية", "Main navigation")} className={styles.desktopNav} aria-hidden={menuOpen} inert={menuOpen}>{links.map(([id, label]) => <Link key={id} href={`/#${id}`}>{label}</Link>)}<Link href="/team" aria-current="page">{teamLabel}</Link></nav>
           <div className={styles.headerActions}>
-            <button className={styles.language} onClick={toggleLang} lang={ar ? "en" : "ar"}>{ar ? "English" : "العربية"}</button>
+            <button className={styles.language} onClick={() => { toggleLang(); setMenuOpen(false); }} lang={ar ? "en" : "ar"}>{ar ? "English" : "العربية"}</button>
+            <button ref={menuButton} className={styles.menuButton} aria-expanded={menuOpen} aria-controls="team-menu" aria-label={say(menuOpen ? "إغلاق القائمة" : "فتح القائمة", menuOpen ? "Close menu" : "Open menu")} onClick={() => setMenuOpen(!menuOpen)}><span className={styles.menuGlyphs} aria-hidden="true"><Menu /><X /></span></button>
           </div>
         </div>
+        <div ref={menuRef} id="team-menu" className={styles.mobileMenu} data-open={menuOpen} inert={!menuOpen} aria-hidden={!menuOpen}><div className={styles.menuClip}><nav aria-label={say("قائمة الجوال", "Mobile navigation")}>{links.map(([id, label]) => <Link key={id} href={`/#${id}`} onClick={() => setMenuOpen(false)}>{label}<ArrowLeft className={styles.arrow} size={18} aria-hidden="true" /></Link>)}<Link href="/team" onClick={() => setMenuOpen(false)}>{teamLabel}<ArrowLeft className={styles.arrow} size={18} aria-hidden="true" /></Link><Link href="/register" onClick={() => setMenuOpen(false)}>{studentCta}<ArrowLeft className={styles.arrow} size={18} aria-hidden="true" /></Link><Link href="/company" onClick={() => setMenuOpen(false)}>{companyCta}<ArrowLeft className={styles.arrow} size={18} aria-hidden="true" /></Link></nav></div></div>
       </header>
 
       <main className={team.main}>
