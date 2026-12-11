@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import TeamPage from "@/components/site/team-page";
+import TeamPage from "@/components/site/TeamPage";
 
 export const metadata: Metadata = {
   title: "خطوة | الفريق",
