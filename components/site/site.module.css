@@ -863,5 +863,22 @@
   }
 }
 
-/* "ليش خطوة؟" is the section heading and shows large */
-.preview .purposeIntro > h2 { font-size: clamp(46px, 6vw, 76px); line-height: 1.15; margin-top: 0; }
+/* Benefits list in the Khotwa look: white cards, the open one turns black with orange accents. */
+.preview .purposeIntro .sectionLabel { gap: 10px; }
+.preview .purposeIntro .sectionLabel::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
+.preview .purpose h2 span { color: var(--orange); }
+.preview .goalList { display: grid; gap: 10px; align-content: start; }
+.preview .goal, .preview .goal:first-child { border: 1px solid #00000024; border-radius: 18px; background: #fff; overflow: hidden; transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease; }
+.preview .goal summary { padding: 14px 18px; gap: 14px; min-height: 64px; border-radius: 0; background: transparent; box-shadow: none; }
+.preview .goalNumber { color: var(--orange); font-size: 13px; font-weight: 700; }
+.preview .goal summary > svg { box-sizing: border-box; width: 34px; height: 34px; padding: 7px; border-radius: 50%; border: 1px solid #00000033; transition: transform 240ms var(--motion-ease), background-color 240ms ease, border-color 240ms ease; }
+.preview .goal[open] { background: #000; border-color: #000; color: #fff; }
+.preview .goal[open] summary, .preview .goal[open] summary:hover { background: transparent; color: #fff; }
+.preview .goal[open] summary > svg { background: var(--orange); border-color: var(--orange); color: #000; }
+.preview .goal p { padding: 0 18px 20px; padding-inline-start: 46px; color: #ffffffd9; }
+@media (hover: hover) and (pointer: fine) {
+  .preview .goal:not([open]):hover { border-color: var(--orange); }
+  .preview .goal:not([open]) summary:hover { background: transparent; color: var(--orange); }
+}
+/* The section title is now the big "Why Khotwa?" line. */
+.preview .purpose h2 { font-size: clamp(40px, 4.2vw, 60px); margin-top: 0; }

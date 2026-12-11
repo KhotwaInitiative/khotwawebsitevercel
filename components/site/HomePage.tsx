@@ -200,7 +200,7 @@ export default function HomePage() {
         </section>
 
         <section className={styles.purpose} id="goals" aria-labelledby="goals-title"><div className={`${styles.container} ${styles.purposeGrid}`}>
-          <div className={styles.purposeIntro} data-language-copy><h2 id="goals-title">{say("ليش خطوة؟", "Why Khotwa?")}</h2><p>{say("الجامعة تعطيك الأساس وخطوة توريك كيف يُستخدم", "University gives you the foundation and Khotwa shows you how it gets used")}</p></div>
+          <div className={styles.purposeIntro} data-language-copy><h2 id="goals-title">{say("ليش", "Why")} <span>{say("خطوة؟", "Khotwa?")}</span></h2><p>{say("الجامعة تعطيك الأساس وخطوة توريك كيف يُستخدم", "University gives you the foundation and Khotwa shows you how it gets used")}</p></div>
           <div className={styles.goalList}>{goals.map(([title, text], index) => { const number = index + 1; return <details className={styles.goal} key={number} name="khotwa-goals" open={index === 0}><summary><span className={styles.goalNumber}>0{number}</span><span>{title}</span><Plus size={20} aria-hidden="true" /></summary><div className={styles.goalClip}><p>{text}</p></div></details>; })}</div>
           <div className={styles.servicePhoto}><Image src="/image/2.jpg" fill sizes="(max-width: 760px) 90vw, 40vw" alt={say("مشاركون داخل بيئة العمل", "Participants in a workplace")} /></div>
         </div></section>
