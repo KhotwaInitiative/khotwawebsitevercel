@@ -79,8 +79,8 @@ export default function TeamPage() {
 
   const sections = [
     { ar: "الرئيس", en: "President", role: say("رئيس مبادرة خطوة", "President, Khotwa Initiative"), members: [president] },
-    { ar: "المستشارون", en: "Advisors", role: say("مستشار", "Advisor"), members: advisors },
     ...teams.map((g) => ({ ar: g.ar, en: g.en, role: ar ? g.ar : g.en, members: g.members })),
+    { ar: "المستشارون", en: "Advisors", role: say("مستشار", "Advisor"), members: advisors },
   ];
 
   return (
