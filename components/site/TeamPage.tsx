@@ -28,6 +28,9 @@ const teams: { ar: string; en: string; members: Member[] }[] = [
   { ar: "مصمم المنتج", en: "Product Designer", members: [
     { ar: "طاهر المدني", en: "Taher Almadani", linkedin: "https://www.linkedin.com/in/taheralmadani", photo: "/team/taher.jpg" },
   ] },
+  { ar: "التقنية", en: "Tech", members: [
+    { ar: "فارس الرشيد", en: "Faris Alrasheed", linkedin: "https://www.linkedin.com/in/farisalrasheed/", photo: "/team/faris.jpg" },
+  ] },
 ];
 
 export default function TeamPage() {
