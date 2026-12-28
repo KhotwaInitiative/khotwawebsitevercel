@@ -20,7 +20,7 @@ const advisors: Member[] = [
 ];
 
 const teams: { ar: string; en: string; members: Member[] }[] = [
-  { ar: "العلاقات العامة", en: "Public relations", members: [
+  { ar: "مسؤول الشراكات والبرامج", en: "Partnership & Program Coordinator", members: [
     { ar: "محمد الموسى", en: "Mohammed Almousa", linkedin: "https://www.linkedin.com/in/mohammed-almousa-b857523a4", photo: "/team/almousa.jpg" },
     { ar: "عبدالرحمن الربيّع", en: "Abdulrahman Alrubayyi", linkedin: "https://www.linkedin.com/in/abdulrahmanalrubayyi", photo: "/team/alrubayyi.jpg" },
     { ar: "نواف البرقان", en: "Nawaf Albarqan", linkedin: "https://www.linkedin.com/in/nawaf-albarqan-0a71b8338", photo: "/team/nawaf.jpg" },
