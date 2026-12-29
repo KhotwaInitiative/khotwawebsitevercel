@@ -19,11 +19,15 @@ const advisors: Member[] = [
   { ar: "نايف العبدالكريم", en: "Naif Alabdulkareem", linkedin: "https://www.linkedin.com/in/naif-alabdulkareem-290771231", photo: "/team/naif.jpg" },
 ];
 
-const teams: { ar: string; en: string; members: Member[] }[] = [
-  { ar: "مسؤول الشراكات والبرامج", en: "Partnership & Program Coordinator", members: [
+// A team can have a lead: shown alone on the first row of its section, above the members, with its own title.
+type Team = { ar: string; en: string; lead?: { member: Member; ar: string; en: string }; members: Member[] };
+
+const teams: Team[] = [
+  { ar: "مسؤول الشراكات والبرامج", en: "Partnership & Program Coordinator",
+    lead: { ar: "رئيس الشراكات والبرامج", en: "Head of Partnerships & Programs", member: { ar: "نواف البرقان", en: "Nawaf Albarqan", linkedin: "https://www.linkedin.com/in/nawaf-albarqan-0a71b8338", photo: "/team/nawaf.jpg" } },
+    members: [
     { ar: "محمد الموسى", en: "Mohammed Almousa", linkedin: "https://www.linkedin.com/in/mohammed-almousa-b857523a4", photo: "/team/almousa.jpg" },
     { ar: "عبدالرحمن الربيّع", en: "Abdulrahman Alrubayyi", linkedin: "https://www.linkedin.com/in/abdulrahmanalrubayyi", photo: "/team/alrubayyi.jpg" },
-    { ar: "نواف البرقان", en: "Nawaf Albarqan", linkedin: "https://www.linkedin.com/in/nawaf-albarqan-0a71b8338", photo: "/team/nawaf.jpg" },
   ] },
   { ar: "مصمم المنتج", en: "Product Designer", members: [
     { ar: "طاهر المدني", en: "Taher Almadani", linkedin: "https://www.linkedin.com/in/taheralmadani", photo: "/team/taher.jpg" },
@@ -82,7 +86,7 @@ export default function TeamPage() {
 
   const sections = [
     { ar: "الرئيس", en: "President", role: say("رئيس مبادرة خطوة", "President, Khotwa Initiative"), members: [president] },
-    ...teams.map((g) => ({ ar: g.ar, en: g.en, role: ar ? g.ar : g.en, members: g.members })),
+    ...teams.map((g) => ({ ar: g.ar, en: g.en, role: ar ? g.ar : g.en, lead: g.lead, members: g.members })),
     { ar: "المستشارون", en: "Advisors", role: say("مستشار", "Advisor"), members: advisors },
   ];
 
@@ -112,7 +116,10 @@ export default function TeamPage() {
               <div className={team.blockHead}>
                 <h2>{ar ? g.ar : g.en}</h2>
               </div>
-              <div className={team.grid}>{g.members.map((m) => <Card key={m.en} m={m} role={g.role} />)}</div>
+              <div className={team.grid}>
+                {"lead" in g && g.lead && <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "subgrid" }}><Card m={g.lead.member} role={ar ? g.lead.ar : g.lead.en} /></div>}
+                {g.members.map((m) => <Card key={m.en} m={m} role={g.role} />)}
+              </div>
             </section>
           ))}
           </div>
