@@ -34,6 +34,10 @@ const FullSchema = z.object({
     required_error: "regErrorAnswerRequired",
     invalid_type_error: "regErrorAnswerRequired",
   }),
+  free_jan_10_to_14: z.enum(["yes", "no"], {
+    required_error: "regErrorAnswerRequired",
+    invalid_type_error: "regErrorAnswerRequired",
+  }),
   university: z.string().min(1, "regErrorUniversityRequired"),
   university_other: z.string().default(""),
   major: z.string().min(1, "regErrorMajorRequired"),
@@ -158,7 +162,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
     } else if (currentStep === 1) {
       // Clear an untouched radio first: the form library reads it as null, which the schema refuses.
       if (!getValues("willing_to_travel")) setValue("willing_to_travel", undefined);
-      const valid = await trigger(["full_time", "commitment_duration", "continue_after"]);
+      const valid = await trigger(["full_time", "commitment_duration", "free_jan_10_to_14", "continue_after"]);
       const travelOk = requireAnswer(asksTravel, "willing_to_travel", "regErrorAnswerRequired");
       return valid && travelOk;
     } else if (currentStep === 2) {
@@ -281,6 +285,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
       formData.append("city", data.city);
       if (asksTravel) formData.append("willing_to_travel", data.willing_to_travel || "");
       formData.append("full_time", data.full_time);
+      formData.append("free_jan_10_to_14", data.free_jan_10_to_14);
       formData.append("about_you", data.about_you.trim());
       formData.append("cv_link", data.cv_link.trim());
 
@@ -364,7 +369,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
     );
   }
 
-  const yesNoQuestion = (field: "willing_to_travel" | "full_time" | "continue_after", labelKey: string) => (
+  const yesNoQuestion = (field: "willing_to_travel" | "full_time" | "free_jan_10_to_14" | "continue_after", labelKey: string) => (
     <div>
       <p id={`${field}-label`} className="block text-sm font-semibold text-gray-800 mb-4">
         {t(labelKey)}
@@ -702,6 +707,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                     {errors.commitment_duration && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.commitment_duration.message)}</p>}
                   </div>
 
+                  {yesNoQuestion("free_jan_10_to_14", "regFreeJan10")}
                   {yesNoQuestion("continue_after", "regContinueAfter")}
                 </div>
               </div>

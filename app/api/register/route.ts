@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
 
     const travelAnswer = formData.get("willing_to_travel")?.toString() || "";
     const fullTimeAnswer = formData.get("full_time")?.toString() || "";
+    const freeJan10To14 = formData.get("free_jan_10_to_14")?.toString() || "";
     // Form data sends each line break as two characters, which would count against the limit.
     const about_you = (formData.get("about_you")?.toString() || "").replace(/\r\n/g, "\n").trim();
 
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest) {
       !full_name || !gender || !email || !phone_number || !CITIES.some(option => option.ar === city) ||
       !university || !major || !graduation_year || !commitment_duration ||
       !Array.isArray(expertise_fields) || expertise_fields.length === 0 ||
-      !cv_link || (needsTravelAnswer(city) && !["yes", "no"].includes(travelAnswer)) || !["yes", "no"].includes(fullTimeAnswer) || !about_you || about_you.length > ABOUT_YOU_MAX
+      !cv_link || (needsTravelAnswer(city) && !["yes", "no"].includes(travelAnswer)) || ![fullTimeAnswer, freeJan10To14].every(answer => ["yes", "no"].includes(answer)) || !about_you || about_you.length > ABOUT_YOU_MAX
     ) {
       return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
     }
@@ -152,6 +153,7 @@ export async function POST(req: NextRequest) {
         city,
         willing_to_travel: needsTravelAnswer(city) ? travelAnswer === "yes" : null,
         full_time: fullTimeAnswer === "yes",
+        free_jan_10_to_14: freeJan10To14 === "yes",
         about_you,
         university: finalUniversity,
         major: finalMajor,

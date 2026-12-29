@@ -53,6 +53,7 @@ const DETAILS: Record<AdminTab, Column[]> = {
     { key: "city", label: "المدينة" },
     { key: "willing_to_travel", label: "مستعد يسافر؟" },
     { key: "full_time", label: "متفرغ بدوام كامل؟" },
+    { key: "free_jan_10_to_14", label: "متفرغ ١٠ إلى ١٤ يناير حتى مع الدراسة؟" },
     { key: "graduation_year", label: "سنة التخرج" },
     { key: "commitment_duration", label: "مدة الالتزام" },
     { key: "linkedin", label: "لينكدإن", ltr: true },

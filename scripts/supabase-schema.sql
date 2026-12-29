@@ -8,6 +8,7 @@ create table if not exists public.registrations (
   city text,
   willing_to_travel boolean,
   full_time boolean,
+  free_jan_10_to_14 boolean,
   about_you text,
   university text not null,
   major text not null,

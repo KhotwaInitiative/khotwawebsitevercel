@@ -18,29 +18,21 @@ export type RegistrationState = { open: boolean; source: "team" | "default" };
 const CACHE_TAG = "registration-open";
 
 /**
- * Reads the team's choice. Gives up after 1.5 seconds so a slow or unreachable database never holds a page.
- * Returns null when there is no saved choice or the database did not answer, and the default then applies.
+ * Reads the team's choice, or null when none is saved. Gives up after 1.5 seconds so a slow database never holds a page.
+ * Throws when the database does not answer: a failed refresh then keeps the last saved choice instead of showing "closed".
  */
 async function readSetting(): Promise<"true" | "false" | null> {
-  try {
-    const { data, error } = await supabaseAdmin
-      .from("site_settings")
-      .select("value")
-      .eq("key", SETTING_KEY)
-      .abortSignal(AbortSignal.timeout(1500))
-      .maybeSingle();
-    if (error) {
-      console.error("Could not read the registration setting:", error.message);
-      return null;
-    }
-    return data && (data.value === "true" || data.value === "false") ? data.value : null;
-  } catch (error) {
-    console.error("Could not read the registration setting:", error);
-    return null;
-  }
+  const { data, error } = await supabaseAdmin
+    .from("site_settings")
+    .select("value")
+    .eq("key", SETTING_KEY)
+    .abortSignal(AbortSignal.timeout(1500))
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data && (data.value === "true" || data.value === "false") ? data.value : null;
 }
 
-/** The answer (also a failed one) is remembered for 30 seconds, so the form page does not wait on the database for every visitor. Saving in /admin clears it at once. */
+/** The answer is remembered for 30 seconds, so the form page does not wait on the database for every visitor. Saving in /admin clears it at once. */
 const readSettingCached = unstable_cache(readSetting, [CACHE_TAG], { revalidate: 30, tags: [CACHE_TAG] });
 
 /** The team's choice from /admin (site_settings table) wins. Otherwise the default applies. */

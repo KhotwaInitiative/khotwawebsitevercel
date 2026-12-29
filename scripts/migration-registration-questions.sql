@@ -4,6 +4,7 @@
 alter table public.registrations add column if not exists city text;
 alter table public.registrations add column if not exists willing_to_travel boolean; -- asked only outside Riyadh and Jeddah
 alter table public.registrations add column if not exists full_time boolean;
+alter table public.registrations add column if not exists free_jan_10_to_14 boolean;
 alter table public.registrations add column if not exists about_you text;
 
 alter table public.registrations alter column uni_id drop not null;
