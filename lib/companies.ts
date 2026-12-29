@@ -25,6 +25,7 @@ export const EXPERTISE_FIELDS = {
 export type FieldId = keyof typeof EXPERTISE_FIELDS;
 
 export type Company = {
+  /** Also names the logo file, public/companies/<id>.webp, drawn for a white background. */
   id: string;
   name: Text;
   /** One line on what the company does, from its own website. */
