@@ -5,9 +5,14 @@ create table if not exists public.registrations (
   gender text not null,
   email text not null,
   phone_number text not null unique,
+  city text,
+  willing_to_travel boolean,
+  full_time boolean,
+  free_jan_10_to_14 boolean,
+  about_you text,
   university text not null,
   major text not null,
-  uni_id text not null,
+  uni_id text,
   graduation_year text not null,
   linkedin text,
   skills text[] not null,
@@ -16,8 +21,7 @@ create table if not exists public.registrations (
   cv_path text not null,
   cv_url text not null,
   companies_ratings jsonb not null,
-  expertise_fields jsonb not null,
-  constraint registrations_uni_id_unique unique (uni_id)
+  expertise_fields jsonb not null
 );
 
 alter table public.registrations enable row level security;

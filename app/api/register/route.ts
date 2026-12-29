@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabase-server";
+import { ABOUT_YOU_MAX, CITIES, COMPANIES, DURATIONS, EXPERTISE_FIELDS, needsTravelAnswer, rankedCompanyLabel } from "@/lib/companies";
 import { getRegistrationOpen } from "@/lib/registration-status";
 
 export async function POST(req: NextRequest) {
@@ -21,6 +22,8 @@ export async function POST(req: NextRequest) {
     const email = formData.get("email")?.toString() || "";
     const phone_number = formData.get("phone_number")?.toString() || "";
 
+    const city = formData.get("city")?.toString() || "";
+
     // Step 2: Academic Information
     const university = formData.get("university")?.toString() || "";
     const university_custom =
@@ -32,7 +35,6 @@ export async function POST(req: NextRequest) {
       formData.get("major_other")?.toString() ||
       formData.get("major_custom")?.toString() ||
       "";
-    const uni_id = formData.get("uni_id")?.toString() || "";
     const graduation_year = formData.get("graduation_year")?.toString() || "";
     const linkedin = formData.get("linkedin")?.toString() || "";
 
@@ -41,6 +43,12 @@ export async function POST(req: NextRequest) {
     const skills = JSON.parse(skillsRaw) as string[];
     const experience_projects = formData.get("experience_projects")?.toString() || "";
     const commitment_duration = formData.get("commitment_duration")?.toString() || "";
+
+    const travelAnswer = formData.get("willing_to_travel")?.toString() || "";
+    const fullTimeAnswer = formData.get("full_time")?.toString() || "";
+    const freeJan10To14 = formData.get("free_jan_10_to_14")?.toString() || "";
+    // Form data sends each line break as two characters, which would count against the limit.
+    const about_you = (formData.get("about_you")?.toString() || "").replace(/\r\n/g, "\n").trim();
 
     // Step 4: Company & Expertise Fields
     const companiesRatingsRaw = formData.get("companies_ratings")?.toString() || "[]";
@@ -53,17 +61,18 @@ export async function POST(req: NextRequest) {
 
     // Validate required fields
     if (
-      !full_name || !gender || !email || !phone_number ||
-      !university || !major || !uni_id || !graduation_year || !commitment_duration ||
+      !full_name || !gender || !email || !phone_number || !CITIES.some(option => option.ar === city) ||
+      !university || !major || !graduation_year || !commitment_duration ||
       !Array.isArray(expertise_fields) || expertise_fields.length === 0 ||
-      !cv_link
+      !cv_link || (needsTravelAnswer(city) && !["yes", "no"].includes(travelAnswer)) || ![fullTimeAnswer, freeJan10To14].every(answer => ["yes", "no"].includes(answer)) || !about_you || about_you.length > ABOUT_YOU_MAX
     ) {
       return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
     }
 
-    // Duration is one or two weeks, followed by the answer to "continue after the two weeks?"
-    if (!/^(One week|Two weeks) \| continue after: (yes|no)$/.test(commitment_duration)) {
-      return NextResponse.json({ error: "Please choose one or two weeks and answer whether you want to continue." }, { status: 400 });
+    // The chosen duration, followed by the answer to "continue after it?"
+    const [duration, continueAfter] = commitment_duration.split(" | continue after: ");
+    if (!(DURATIONS as readonly string[]).includes(duration) || !["yes", "no"].includes(continueAfter)) {
+      return NextResponse.json({ error: "Please choose a duration and answer whether you want to continue." }, { status: 400 });
     }
 
     // Validate phone format (must start with 05 and be 10 digits)
@@ -92,34 +101,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Validate all companies are ordered (10 companies expected)
-    const expectedCompaniesLower = [
-      "qabas",
-      "jnh systems",
-      "rize",
-      "هاتف",
-      "ودائع",
-      "vrtx",
-      "atheer connectivity",
-      "شركة تطبيق بلورة لتقنية المعلومات",
-      "aya",
-      "مسمار"
-    ];
-
-    if (!Array.isArray(companies_ratings) || companies_ratings.length !== 10) {
+    // Every company from the shared list, once each, saved as "rank-name"
+    const rankedIds = Array.isArray(companies_ratings)
+      ? companies_ratings.map((item, index) => COMPANIES.find(company => rankedCompanyLabel(company.id, index) === item)?.id)
+      : [];
+    if (rankedIds.length !== COMPANIES.length || rankedIds.some(id => !id) || new Set(rankedIds).size !== COMPANIES.length) {
       return NextResponse.json({ error: "Invalid companies order list." }, { status: 400 });
     }
 
-    for (let i = 0; i < 10; i++) {
-      const item = companies_ratings[i];
-      const prefix = `${i + 1}-`;
-      if (!item || !item.startsWith(prefix)) {
-        return NextResponse.json({ error: `Invalid order format at rank ${i + 1}.` }, { status: 400 });
-      }
-      const companyName = item.substring(prefix.length).toLowerCase();
-      if (!expectedCompaniesLower.includes(companyName)) {
-        return NextResponse.json({ error: `Unknown company: ${companyName}` }, { status: 400 });
-      }
+    // Every field rated from 1 to 10, plus at most one the student typed
+    const rated = expertise_fields as { name?: unknown; score?: unknown }[];
+    const ratedNames = new Set(rated.map(field => field?.name));
+    if (
+      rated.length > Object.keys(EXPERTISE_FIELDS).length + 1 ||
+      !Object.values(EXPERTISE_FIELDS).every(field => ratedNames.has(field.en)) ||
+      !rated.every(field => typeof field?.name === "string" && field.name.length <= 80 && Number.isInteger(field.score) && Number(field.score) >= 1 && Number(field.score) <= 10)
+    ) {
+      return NextResponse.json({ error: "Please rate every field from 1 to 10." }, { status: 400 });
     }
 
     // Validate skills array (max 7)
@@ -152,9 +150,13 @@ export async function POST(req: NextRequest) {
         gender,
         email,
         phone_number,
+        city,
+        willing_to_travel: needsTravelAnswer(city) ? travelAnswer === "yes" : null,
+        full_time: fullTimeAnswer === "yes",
+        free_jan_10_to_14: freeJan10To14 === "yes",
+        about_you,
         university: finalUniversity,
         major: finalMajor,
-        uni_id,
         graduation_year,
         linkedin,
         skills,

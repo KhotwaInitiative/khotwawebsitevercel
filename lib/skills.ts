@@ -1,15 +1,15 @@
 /**
  * Comprehensive professional skills data with English and Arabic translations
- * Organized by category: Computer/IT, Business, and General Skills
+ * Organized by category: Computer/IT, Design, Business, and General Skills
  */
 
 export interface SkillOption {
   en: string;
   ar: string;
-  category: "computer" | "business" | "general";
+  category: "computer" | "design" | "business" | "general";
 }
 
-// Comprehensive Professional Skills (83+)
+// Comprehensive Professional Skills
 export const PROFESSIONAL_SKILLS: SkillOption[] = [
   // Computer/IT Skills (47)
   { en: "JavaScript", ar: "جافا سكريبت", category: "computer" },
@@ -101,19 +101,119 @@ export const PROFESSIONAL_SKILLS: SkillOption[] = [
   { en: "Presentation", ar: "مهارات العرض", category: "general" },
   { en: "Emotional Intelligence", ar: "الذكاء العاطفي", category: "general" },
   { en: "Work Ethic", ar: "أخلاقيات العمل", category: "general" },
+
+  // More skills: computer
+  { en: "Next.js", ar: "نكست جي إس", category: "computer" },
+  { en: "Go", ar: "جو", category: "computer" },
+  { en: "Kotlin", ar: "كوتلن", category: "computer" },
+  { en: "Swift", ar: "سويفت", category: "computer" },
+  { en: "Flutter", ar: "فلاتر", category: "computer" },
+  { en: "Django", ar: "جانغو", category: "computer" },
+  { en: "Laravel", ar: "لارافل", category: "computer" },
+  { en: "Spring Boot", ar: "سبرنغ بوت", category: "computer" },
+  { en: ".NET", ar: "دوت نت", category: "computer" },
+  { en: "Tailwind CSS", ar: "تيلويند", category: "computer" },
+  { en: "MySQL", ar: "ماي إس كيو إل", category: "computer" },
+  { en: "Redis", ar: "ريديس", category: "computer" },
+  { en: "R", ar: "لغة آر", category: "computer" },
+  { en: "Pandas", ar: "بانداز", category: "computer" },
+  { en: "NumPy", ar: "نمباي", category: "computer" },
+  { en: "TensorFlow", ar: "تنسرفلو", category: "computer" },
+  { en: "PyTorch", ar: "بايتورتش", category: "computer" },
+  { en: "Deep Learning", ar: "التعلم العميق", category: "computer" },
+  { en: "Computer Vision", ar: "الرؤية الحاسوبية", category: "computer" },
+  { en: "Natural Language Processing", ar: "معالجة اللغات الطبيعية", category: "computer" },
+  { en: "Generative AI", ar: "الذكاء الاصطناعي التوليدي", category: "computer" },
+  { en: "Prompt Engineering", ar: "هندسة الأوامر", category: "computer" },
+  { en: "Power BI", ar: "باور بي آي", category: "computer" },
+  { en: "Tableau", ar: "تابلو", category: "computer" },
+  { en: "Data Visualization", ar: "تصوير البيانات", category: "computer" },
+  { en: "Data Engineering", ar: "هندسة البيانات", category: "computer" },
+  { en: "Penetration Testing", ar: "اختبار الاختراق", category: "computer" },
+  { en: "Digital Forensics", ar: "التحليل الجنائي الرقمي", category: "computer" },
+  { en: "Security Operations (SOC)", ar: "عمليات الأمن السيبراني", category: "computer" },
+  { en: "Governance, Risk & Compliance (GRC)", ar: "الحوكمة والمخاطر والالتزام", category: "computer" },
+  { en: "Networking (CCNA)", ar: "الشبكات", category: "computer" },
+  { en: "Technical Support", ar: "الدعم الفني", category: "computer" },
+  { en: "System Administration", ar: "إدارة الأنظمة", category: "computer" },
+  { en: "Automation (n8n / Zapier)", ar: "الأتمتة", category: "computer" },
+  { en: "Robotics", ar: "الروبوتات", category: "computer" },
+  { en: "Drones", ar: "الطائرات المسيّرة", category: "computer" },
+  { en: "Internet of Things", ar: "إنترنت الأشياء", category: "computer" },
+  { en: "WordPress", ar: "ووردبريس", category: "computer" },
+  { en: "Shopify / Salla / Zid", ar: "شوبيفاي وسلة وزد", category: "computer" },
+
+  // More skills: design
+  { en: "Graphic Design", ar: "التصميم الجرافيكي", category: "design" },
+  { en: "Adobe Photoshop", ar: "فوتوشوب", category: "design" },
+  { en: "Adobe Illustrator", ar: "إليستريتور", category: "design" },
+  { en: "Adobe InDesign", ar: "إن ديزاين", category: "design" },
+  { en: "Canva", ar: "كانفا", category: "design" },
+  { en: "Branding", ar: "الهوية البصرية", category: "design" },
+  { en: "Motion Graphics", ar: "موشن جرافيك", category: "design" },
+  { en: "Video Editing", ar: "المونتاج", category: "design" },
+  { en: "Photography", ar: "التصوير", category: "design" },
+  { en: "3D Modeling", ar: "النمذجة ثلاثية الأبعاد", category: "design" },
+  { en: "AutoCAD", ar: "أوتوكاد", category: "design" },
+  { en: "SolidWorks", ar: "سوليدوركس", category: "design" },
+  { en: "Fashion Design", ar: "تصميم الأزياء", category: "design" },
+  { en: "User Research", ar: "أبحاث المستخدم", category: "design" },
+  { en: "Wireframing & Prototyping", ar: "النماذج الأولية", category: "design" },
+
+  // More skills: business
+  { en: "Product Management", ar: "إدارة المنتجات", category: "business" },
+  { en: "Business Analysis", ar: "تحليل الأعمال", category: "business" },
+  { en: "Business Development", ar: "تطوير الأعمال", category: "business" },
+  { en: "Market Research", ar: "أبحاث السوق", category: "business" },
+  { en: "Requirements Gathering", ar: "جمع المتطلبات", category: "business" },
+  { en: "Customer Service", ar: "خدمة العملاء", category: "business" },
+  { en: "Account Management", ar: "إدارة الحسابات", category: "business" },
+  { en: "Public Relations", ar: "العلاقات العامة", category: "business" },
+  { en: "Event Management", ar: "إدارة الفعاليات", category: "business" },
+  { en: "Copywriting", ar: "كتابة المحتوى الإعلاني", category: "business" },
+  { en: "SEO", ar: "تحسين محركات البحث", category: "business" },
+  { en: "Google Ads", ar: "إعلانات جوجل", category: "business" },
+  { en: "Google Analytics", ar: "تحليلات جوجل", category: "business" },
+  { en: "Email Marketing", ar: "التسويق بالبريد", category: "business" },
+  { en: "E-commerce", ar: "التجارة الإلكترونية", category: "business" },
+  { en: "Logistics", ar: "اللوجستيات", category: "business" },
+  { en: "Inventory Management", ar: "إدارة المخزون", category: "business" },
+  { en: "Procurement", ar: "المشتريات", category: "business" },
+  { en: "Quality Control", ar: "ضبط الجودة", category: "business" },
+  { en: "Financial Modeling", ar: "النمذجة المالية", category: "business" },
+  { en: "Budgeting", ar: "إعداد الميزانيات", category: "business" },
+  { en: "Investment Analysis", ar: "تحليل الاستثمار", category: "business" },
+  { en: "Excel", ar: "إكسل", category: "business" },
+  { en: "SAP", ar: "ساب", category: "business" },
+  { en: "Jira", ar: "جيرا", category: "business" },
+  { en: "Notion", ar: "نوشن", category: "business" },
+
+  // More skills: general
+  { en: "English", ar: "اللغة الإنجليزية", category: "general" },
+  { en: "Translation", ar: "الترجمة", category: "general" },
+  { en: "Public Speaking", ar: "الإلقاء", category: "general" },
+  { en: "Research", ar: "البحث", category: "general" },
+  { en: "Report Writing", ar: "كتابة التقارير", category: "general" },
+  { en: "Organization", ar: "التنظيم", category: "general" },
+  { en: "Fast Learning", ar: "سرعة التعلم", category: "general" },
+  { en: "Decision Making", ar: "اتخاذ القرار", category: "general" },
+  { en: "Work Under Pressure", ar: "العمل تحت الضغط", category: "general" },
+  { en: "Microsoft Office", ar: "مايكروسوفت أوفيس", category: "general" },
 ];
 
-export function getSkillsByCategory(category: "computer" | "business" | "general"): SkillOption[] {
+export function getSkillsByCategory(category: "computer" | "design" | "business" | "general"): SkillOption[] {
   return PROFESSIONAL_SKILLS.filter((skill) => skill.category === category);
 }
 
 export function getAllSkillsGrouped(): {
   computer: SkillOption[];
+  design: SkillOption[];
   business: SkillOption[];
   general: SkillOption[];
 } {
   return {
     computer: getSkillsByCategory("computer"),
+    design: getSkillsByCategory("design"),
     business: getSkillsByCategory("business"),
     general: getSkillsByCategory("general"),
   };

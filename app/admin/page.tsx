@@ -50,13 +50,17 @@ const DETAILS: Record<AdminTab, Column[]> = {
   students: [
     { key: "email", label: "البريد", ltr: true },
     { key: "gender", label: "الجنس" },
-    { key: "uni_id", label: "الرقم الجامعي", ltr: true },
+    { key: "city", label: "المدينة" },
+    { key: "willing_to_travel", label: "مستعد يسافر؟" },
+    { key: "full_time", label: "متفرغ بدوام كامل؟" },
+    { key: "free_jan_10_to_14", label: "متفرغ ١٠ إلى ١٤ يناير حتى مع الدراسة؟" },
     { key: "graduation_year", label: "سنة التخرج" },
     { key: "commitment_duration", label: "مدة الالتزام" },
     { key: "linkedin", label: "لينكدإن", ltr: true },
     { key: "skills", label: "المهارات" },
     { key: "expertise_fields", label: "المجالات" },
     { key: "companies_ratings", label: "ترتيب الشركات" },
+    { key: "about_you", label: "عن نفسه وليش نقبله" },
     { key: "experience_projects", label: "الخبرات والمشاريع" },
   ],
   companies: [
@@ -68,7 +72,7 @@ const DETAILS: Record<AdminTab, Column[]> = {
 };
 
 const COLLABORATION: Record<string, string> = { hosting: "استضافة طلاب", expertise: "مشاركة خبرة", other: "أخرى" };
-const DURATION: Record<string, string> = { "One week": "أسبوع واحد", "Two weeks": "أسبوعان", "One month": "شهر واحد" };
+const DURATION: Record<string, string> = { "One week": "أسبوع واحد", "Two weeks": "أسبوعان", "One month": "شهر واحد", "One month or more": "شهر أو أكثر" };
 
 const dateFormat = new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
   timeZone: "Asia/Riyadh",
