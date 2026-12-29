@@ -22,6 +22,13 @@ export const EXPERTISE_FIELDS = {
   supply: { ar: "سلاسل إمداد وهندسة صناعية", en: "Supply Chain & Industrial Engineering" },
 } satisfies Record<string, Text>;
 
+/** Who can apply. High school students are not asked for a university, major or graduation year. Saved in the database as written in `value`. */
+export const STAGES = [
+  { value: "High school", ar: "ثانوي", en: "High school" },
+  { value: "University", ar: "جامعي", en: "University" },
+  { value: "Fresh graduate", ar: "حديث تخرج", en: "Fresh graduate" },
+] as const;
+
 export type FieldId = keyof typeof EXPERTISE_FIELDS;
 
 export type Company = {

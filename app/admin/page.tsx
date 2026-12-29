@@ -7,6 +7,7 @@ import RegistrationSwitch from "@/components/admin/RegistrationSwitch";
 import AdminBoard from "@/components/admin/AdminBoard";
 import { isAdminConfigured, isAdminSignedIn } from "@/lib/admin-auth";
 import { ADMIN_TABS, AdminTab, Row, cellText, fetchAllRows } from "@/lib/admin-data";
+import { STAGES } from "@/lib/companies";
 import { getRegistrationOpen } from "@/lib/registration-status";
 import { isSupabaseConfigured } from "@/lib/supabase-server";
 
@@ -53,7 +54,9 @@ const DETAILS: Record<AdminTab, Column[]> = {
     { key: "city", label: "المدينة" },
     { key: "willing_to_travel", label: "مستعد يسافر؟" },
     { key: "full_time", label: "متفرغ بدوام كامل؟" },
+    { key: "start_jan_3", label: "يناسبه يبدأ من ٣ يناير؟" },
     { key: "free_jan_10_to_14", label: "متفرغ ١٠ إلى ١٤ يناير حتى مع الدراسة؟" },
+    { key: "education_stage", label: "المرحلة الدراسية" },
     { key: "graduation_year", label: "سنة التخرج" },
     { key: "commitment_duration", label: "مدة الالتزام" },
     { key: "linkedin", label: "لينكدإن", ltr: true },
@@ -84,6 +87,8 @@ const dateFormat = new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
 
 const show = (row: Row, key: string) => {
   const text = cellText(row[key]);
+  if (key === "education_stage") return STAGES.find((stage) => stage.value === text)?.ar || text;
+  if (key === "university" && row.education_stage === "High school") return "ثانوي";
   if (key === "collaboration_type") return COLLABORATION[text] || text;
   if (key === "commitment_duration") {
     const [duration, rest = ""] = text.split(" | continue after: ");

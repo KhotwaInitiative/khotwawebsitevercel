@@ -10,7 +10,7 @@ import { Lock, CheckCircle, X, ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SAUDI_UNIVERSITIES, PROFESSIONAL_MAJORS } from "@/lib/university-and-majors";
 import { getAllSkillsGrouped } from "@/lib/skills";
-import { ABOUT_YOU_MAX, CITIES, COMPANIES, DURATIONS, EXPERTISE_FIELDS, companyById, needsTravelAnswer, rankedCompanyLabel } from "@/lib/companies";
+import { ABOUT_YOU_MAX, CITIES, COMPANIES, DURATIONS, EXPERTISE_FIELDS, companyById, STAGES, needsTravelAnswer, rankedCompanyLabel } from "@/lib/companies";
 import CompanyRanking from "./CompanyRanking";
 
 const TOTAL_STEPS = 6;
@@ -34,15 +34,24 @@ const FullSchema = z.object({
     required_error: "regErrorAnswerRequired",
     invalid_type_error: "regErrorAnswerRequired",
   }),
+  start_jan_3: z.enum(["yes", "no"], {
+    required_error: "regErrorAnswerRequired",
+    invalid_type_error: "regErrorAnswerRequired",
+  }),
   free_jan_10_to_14: z.enum(["yes", "no"], {
     required_error: "regErrorAnswerRequired",
     invalid_type_error: "regErrorAnswerRequired",
   }),
-  university: z.string().min(1, "regErrorUniversityRequired"),
+  education_stage: z.enum(["High school", "University", "Fresh graduate"], {
+    required_error: "regErrorStageRequired",
+    invalid_type_error: "regErrorStageRequired",
+  }),
+  // Needed only for some stages, so validateStep checks these three.
+  university: z.string().default(""),
   university_other: z.string().default(""),
-  major: z.string().min(1, "regErrorMajorRequired"),
+  major: z.string().default(""),
   major_other: z.string().default(""),
-  graduation_year: z.string().min(1, "regErrorGraduationYearRequired"),
+  graduation_year: z.string().default(""),
   linkedin: z.string().default(""),
   skills: z.array(z.string()).min(1, "regErrorSkillsRequired").max(7, "regErrorSkillsMax"),
   experience_projects: z.string().optional().or(z.literal("")),
@@ -131,6 +140,9 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
   const selectedUniversity = watch("university");
   const selectedMajor = watch("major");
   const skills = watch("skills");
+  const stage = watch("education_stage");
+  const asksUniversity = stage === "University" || stage === "Fresh graduate";
+  const asksGraduationYear = stage === "University";
   // Asked only outside Riyadh and Jeddah, where the companies are.
   const asksTravel = needsTravelAnswer(watch("city") ?? "");
 
@@ -150,7 +162,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
    * Checks an answer that is only needed in some cases. The schema cannot do this step by step:
    * zod skips checks across fields while the later steps are still empty.
    */
-  const requireAnswer = (needed: boolean, field: "willing_to_travel" | "university_other" | "major_other", message: string) => {
+  const requireAnswer = (needed: boolean, field: "willing_to_travel" | "university" | "university_other" | "major" | "major_other" | "graduation_year", message: string) => {
     if (!needed || getValues(field)?.trim()) return true;
     setError(field, { type: "required", message });
     return false;
@@ -158,18 +170,23 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
 
   const validateStep = async (): Promise<boolean> => {
     if (currentStep === 0) {
-      return trigger(["full_name", "gender", "email", "phone_number", "city"]);
+      return trigger(["education_stage", "full_name", "gender", "email", "phone_number", "city"]);
     } else if (currentStep === 1) {
       // Clear an untouched radio first: the form library reads it as null, which the schema refuses.
       if (!getValues("willing_to_travel")) setValue("willing_to_travel", undefined);
-      const valid = await trigger(["full_time", "commitment_duration", "free_jan_10_to_14", "continue_after"]);
+      const valid = await trigger(["full_time", "commitment_duration", "start_jan_3", "free_jan_10_to_14", "continue_after"]);
       const travelOk = requireAnswer(asksTravel, "willing_to_travel", "regErrorAnswerRequired");
       return valid && travelOk;
     } else if (currentStep === 2) {
-      const valid = await trigger(["university", "major", "graduation_year", "linkedin"]);
-      const universityOk = requireAnswer(selectedUniversity === "Other", "university_other", "regErrorUniversityOtherRequired");
-      const majorOk = requireAnswer(selectedMajor === "Other", "major_other", "regErrorMajorOtherRequired");
-      return valid && universityOk && majorOk;
+      const valid = await trigger(["linkedin"]);
+      const answers = [
+        requireAnswer(asksUniversity, "university", "regErrorUniversityRequired"),
+        requireAnswer(asksUniversity && selectedUniversity === "Other", "university_other", "regErrorUniversityOtherRequired"),
+        requireAnswer(asksUniversity, "major", "regErrorMajorRequired"),
+        requireAnswer(asksUniversity && selectedMajor === "Other", "major_other", "regErrorMajorOtherRequired"),
+        requireAnswer(asksGraduationYear, "graduation_year", "regErrorGraduationYearRequired"),
+      ];
+      return valid && answers.every(Boolean);
     } else if (currentStep === 3) {
       return trigger(["skills", "experience_projects", "cv_link", "about_you"]);
     } else if (currentStep === 4) {
@@ -271,9 +288,12 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
       formData.append("gender", data.gender);
       formData.append("email", data.email);
       formData.append("phone_number", data.phone_number);
-      formData.append("university", universityName || "");
-      formData.append("major", majorName || "");
-      formData.append("graduation_year", data.graduation_year);
+      formData.append("education_stage", data.education_stage);
+      if (asksUniversity) {
+        formData.append("university", universityName || "");
+        formData.append("major", majorName || "");
+        formData.append("graduation_year", asksGraduationYear ? data.graduation_year : "Fresh Graduate");
+      }
       formData.append("linkedin", data.linkedin || "");
       formData.append("skills", JSON.stringify(data.skills));
       formData.append("experience_projects", data.experience_projects || "");
@@ -285,6 +305,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
       formData.append("city", data.city);
       if (asksTravel) formData.append("willing_to_travel", data.willing_to_travel || "");
       formData.append("full_time", data.full_time);
+      formData.append("start_jan_3", data.start_jan_3);
       formData.append("free_jan_10_to_14", data.free_jan_10_to_14);
       formData.append("about_you", data.about_you.trim());
       formData.append("cv_link", data.cv_link.trim());
@@ -369,17 +390,21 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
     );
   }
 
-  const yesNoQuestion = (field: "willing_to_travel" | "full_time" | "free_jan_10_to_14" | "continue_after", labelKey: string) => (
+  const choiceQuestion = (
+    field: "willing_to_travel" | "full_time" | "start_jan_3" | "free_jan_10_to_14" | "continue_after" | "education_stage",
+    labelKey: string,
+    options: { value: string; label: string }[] = [
+      { value: "yes", label: t("regContinueYes") },
+      { value: "no", label: t("regContinueNo") },
+    ],
+  ) => (
     <div>
       <p id={`${field}-label`} className="block text-sm font-semibold text-gray-800 mb-4">
         {t(labelKey)}
         <span className="text-red-500 ms-1">*</span>
       </p>
-      <div role="radiogroup" aria-labelledby={`${field}-label`} className="flex gap-8">
-        {[
-          { value: "yes", label: t("regContinueYes") },
-          { value: "no", label: t("regContinueNo") },
-        ].map((opt) => (
+      <div role="radiogroup" aria-labelledby={`${field}-label`} className="flex flex-wrap gap-x-8 gap-y-4">
+        {options.map((opt) => (
           <label key={opt.value} className="flex items-center cursor-pointer text-lg font-medium text-gray-800">
             <input type="radio" value={opt.value} {...register(field)} className="absolute opacity-0" />
             <span className="custom-radio" />
@@ -573,6 +598,8 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                 <h2 className="text-2xl font-bold text-gray-900 mb-2">{t("regNewStep1Title")}</h2>
 
                 <div className="space-y-5">
+                  {choiceQuestion("education_stage", "regStage", STAGES.map((option) => ({ value: option.value, label: option[lang === "ar" ? "ar" : "en"] })))}
+
                   <div>
                     <label className="block text-sm font-semibold text-gray-800 mb-2">
                       {t("regFullName")}
@@ -685,8 +712,8 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                 <p className="text-gray-500 text-lg mb-8">{t("regAvailabilityDesc")}</p>
 
                 <div className="space-y-5">
-                  {asksTravel && yesNoQuestion("willing_to_travel", "regTravel")}
-                  {yesNoQuestion("full_time", "regFullTime")}
+                  {asksTravel && choiceQuestion("willing_to_travel", "regTravel")}
+                  {choiceQuestion("full_time", "regFullTime")}
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-800 mb-2">
@@ -707,8 +734,9 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                     {errors.commitment_duration && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.commitment_duration.message)}</p>}
                   </div>
 
-                  {yesNoQuestion("free_jan_10_to_14", "regFreeJan10")}
-                  {yesNoQuestion("continue_after", "regContinueAfter")}
+                  {choiceQuestion("start_jan_3", "regStartJan3")}
+                  {choiceQuestion("free_jan_10_to_14", "regFreeJan10")}
+                  {choiceQuestion("continue_after", "regContinueAfter")}
                 </div>
               </div>
             )}
@@ -720,6 +748,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                 <p className="text-gray-500 text-lg mb-8">{t("regNewStep2Desc")}</p>
 
                 <div className="space-y-5">
+                  {asksUniversity && (<>
                   <div>
                     <label className="block text-sm font-semibold text-gray-800 mb-2">
                       {t("regUniversity")}
@@ -797,7 +826,9 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                       </div>
                     )}
                   </div>
+                  </>)}
 
+                  {asksGraduationYear && (
                   <div>
                     <label className="block text-sm font-semibold text-gray-800 mb-2">
                       {t("regGraduationYear")}
@@ -810,13 +841,13 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                       }`}
                     >
                       <option value="">{t("regSelectGraduationYear")}</option>
-                      <option value="Fresh Graduate">{t("regFreshGraduate")}</option>
                       <option value="2027">{t("regYear2027")}</option>
                       <option value="2028">{t("regYear2028")}</option>
                       <option value="2029">{t("regYear2029")}</option>
                     </select>
                     {errors.graduation_year && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.graduation_year.message)}</p>}
                   </div>
+                  )}
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-800 mb-2">
