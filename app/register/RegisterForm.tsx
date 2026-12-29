@@ -1,51 +1,21 @@
 "use client";
 
-import { useState, ChangeEvent } from "react";
+import { useEffect, useState, ChangeEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod"; 
 import Link from "next/link";
 import Image from "next/image";
-import { Lock, CheckCircle, X, Check, ArrowLeft, ArrowRight } from "lucide-react";
+import { Lock, CheckCircle, X, ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SAUDI_UNIVERSITIES, PROFESSIONAL_MAJORS } from "@/lib/university-and-majors";
 import { getAllSkillsGrouped } from "@/lib/skills";
+import { ABOUT_YOU_MAX, CITIES, COMPANIES, DURATIONS, EXPERTISE_FIELDS, companyById, needsTravelAnswer, rankedCompanyLabel } from "@/lib/companies";
 import CompanyRanking from "./CompanyRanking";
 
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 6;
 
-const COMPANIES_LIST = [
-  "Qabas",
-  "JNH Systems",
-  "Rize",
-  "هاتف",
-  "ودائع",
-  "vrtx",
-  "Atheer Connectivity",
-  "شركة تطبيق بلورة لتقنية المعلومات",
-  "Aya",
-  "مسمار"
-];
-
-const EXPERTISE_FIELDS_LIST = [
-  "Software Engineering",
-  "Mobile App Development",
-  "Data Analysis",
-  "Product Management",
-  "Business Analysis",
-  "DevOps / Cloud Computing",
-  "UI/UX Design",
-  "AI / Computer Vision",
-  "Frontend Development",
-  "Backend Development",
-  "Other"
-];
-
-interface SelectedField {
-  name: string;
-  score: number;
-  isCustom?: boolean;
-}
+const EXPERTISE_OPTIONS = Object.values(EXPERTISE_FIELDS);
 
 // Zod validation schemas
 const phoneRegex = /^05\d{8}$/;
@@ -58,16 +28,21 @@ const FullSchema = z.object({
   }),
   email: z.string().min(1, "regErrorEmailRequired").email("regErrorEmailInvalid"),
   phone_number: z.string().min(1, "regErrorPhoneRequired").regex(phoneRegex, "regErrorPhoneInvalid"),
+  city: z.string().min(1, "regErrorCityRequired"),
+  willing_to_travel: z.enum(["yes", "no"]).optional(),
+  full_time: z.enum(["yes", "no"], {
+    required_error: "regErrorAnswerRequired",
+    invalid_type_error: "regErrorAnswerRequired",
+  }),
   university: z.string().min(1, "regErrorUniversityRequired"),
   university_other: z.string().default(""),
   major: z.string().min(1, "regErrorMajorRequired"),
   major_other: z.string().default(""),
-  uni_id: z.string().min(1, "regErrorUniIdRequired"),
   graduation_year: z.string().min(1, "regErrorGraduationYearRequired"),
   linkedin: z.string().default(""),
   skills: z.array(z.string()).min(1, "regErrorSkillsRequired").max(7, "regErrorSkillsMax"),
   experience_projects: z.string().optional().or(z.literal("")),
-  commitment_duration: z.enum(["One week", "Two weeks"], {
+  commitment_duration: z.enum(DURATIONS, {
     required_error: "regErrorCommitmentRequired",
     invalid_type_error: "regErrorCommitmentRequired",
   }),
@@ -75,26 +50,33 @@ const FullSchema = z.object({
     required_error: "regErrorContinueRequired",
     invalid_type_error: "regErrorContinueRequired",
   }),
+  about_you: z.string().trim().min(1, "regErrorAboutYouRequired").max(ABOUT_YOU_MAX),
   cv_link: z.string().trim().min(1, "regErrorCVRequired").regex(/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i, "regErrorCvLinkInvalid").max(500, "regErrorCvLinkInvalid"),
-}).superRefine((data, ctx) => {
-  if (data.university === "Other" && !data.university_other.trim()) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["university_other"],
-      message: "regErrorUniversityOtherRequired",
-    });
-  }
-
-  if (data.major === "Other" && !data.major_other.trim()) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["major_other"],
-      message: "regErrorMajorOtherRequired",
-    });
-  }
 });
 
 type FormData = z.infer<typeof FullSchema>;
+
+function RatingRow({ label, value, onChange }: { label: string; value: number; onChange: (score: number) => void }) {
+  return (
+    <label className="block py-4">
+      <span className="flex items-center justify-between gap-3 mb-2">
+        <bdi className="font-semibold text-gray-800">{label}</bdi>
+        <span className={`text-sm font-bold ${value > 1 ? "text-[#F24E24]" : "text-gray-400"}`} dir="ltr">
+          {value}/10
+        </span>
+      </span>
+      <input
+        type="range"
+        min="1"
+        max="10"
+        value={value}
+        aria-label={label}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#F24E24]"
+      />
+    </label>
+  );
+}
 
 export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpen: boolean }) {
   const { lang, t, toggleLang } = useLanguage();
@@ -105,12 +87,22 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [submissionError, setSubmissionError] = useState("");
-  const [isDeclarationChecked, setIsDeclarationChecked] = useState(false);
+  const [isInfoConfirmed, setIsInfoConfirmed] = useState(false);
+  const [isDurationConfirmed, setIsDurationConfirmed] = useState(false);
+  const resetConsents = () => {
+    setIsInfoConfirmed(false);
+    setIsDurationConfirmed(false);
+  };
   const [skillInput, setSkillInput] = useState("");
   const [skillsDropdownOpen, setSkillsDropdownOpen] = useState(false);
   const [searchSkill, setSearchSkill] = useState("");
-  const [companiesOrder, setCompaniesOrder] = useState<string[]>(COMPANIES_LIST);
-  const [selectedFields, setSelectedFields] = useState<SelectedField[]>([]);
+  const [companiesOrder, setCompaniesOrder] = useState<string[]>(() => COMPANIES.map((company) => company.id));
+  const [ranked, setRanked] = useState(false);
+  // Every field starts at 1, so students only raise the ones they know.
+  const [ratings, setRatings] = useState<Record<string, number>>(() => Object.fromEntries(EXPERTISE_OPTIONS.map((field) => [field.en, 1])));
+  const [otherField, setOtherField] = useState("");
+  const [otherRating, setOtherRating] = useState(1);
+  const [stepError, setStepError] = useState("");
 
   const {
     register,
@@ -120,6 +112,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
     trigger,
     getValues,
     setValue,
+    setError,
     clearErrors,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } = useForm<FormData>({
@@ -134,35 +127,57 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
   const selectedUniversity = watch("university");
   const selectedMajor = watch("major");
   const skills = watch("skills");
+  // Asked only outside Riyadh and Jeddah, where the companies are.
+  const asksTravel = needsTravelAnswer(watch("city") ?? "");
+
+  const companyName = (id: string) => companyById(id)?.name[lang === "ar" ? "ar" : "en"] ?? id;
+
+  // An error about this step goes away as soon as the student changes an answer.
+  useEffect(() => setStepError(""), [companiesOrder, ratings, currentStep]);
+
+  /** What is saved: every field with its rating, strongest first. */
+  const ratedFields = [
+    ...EXPERTISE_OPTIONS.map((field) => ({ name: field.en, score: ratings[field.en] })),
+    ...(otherField.trim() ? [{ name: otherField.trim(), score: otherRating, isCustom: true }] : []),
+  ].sort((a, b) => b.score - a.score);
+  const fieldName = (name: string) => EXPERTISE_OPTIONS.find((field) => field.en === name)?.[lang === "ar" ? "ar" : "en"] ?? name;
+
+  /**
+   * Checks an answer that is only needed in some cases. The schema cannot do this step by step:
+   * zod skips checks across fields while the later steps are still empty.
+   */
+  const requireAnswer = (needed: boolean, field: "willing_to_travel" | "university_other" | "major_other", message: string) => {
+    if (!needed || getValues(field)?.trim()) return true;
+    setError(field, { type: "required", message });
+    return false;
+  };
 
   const validateStep = async (): Promise<boolean> => {
     if (currentStep === 0) {
-      return trigger(["full_name", "gender", "email", "phone_number"]);
+      return trigger(["full_name", "gender", "email", "phone_number", "city"]);
     } else if (currentStep === 1) {
-      const fieldsToCheck = ["university", "major", "uni_id", "graduation_year"];
-      if (selectedUniversity === "Other") fieldsToCheck.push("university_other");
-      if (selectedMajor === "Other") fieldsToCheck.push("major_other");
-      if (watch("linkedin")) fieldsToCheck.push("linkedin");
-      return trigger(fieldsToCheck as unknown as (keyof FormData)[]);
+      // Clear an untouched radio first: the form library reads it as null, which the schema refuses.
+      if (!getValues("willing_to_travel")) setValue("willing_to_travel", undefined);
+      const valid = await trigger(["full_time", "commitment_duration", "continue_after"]);
+      const travelOk = requireAnswer(asksTravel, "willing_to_travel", "regErrorAnswerRequired");
+      return valid && travelOk;
     } else if (currentStep === 2) {
-      return trigger(["skills", "experience_projects", "commitment_duration", "continue_after", "cv_link"]);
+      const valid = await trigger(["university", "major", "graduation_year", "linkedin"]);
+      const universityOk = requireAnswer(selectedUniversity === "Other", "university_other", "regErrorUniversityOtherRequired");
+      const majorOk = requireAnswer(selectedMajor === "Other", "major_other", "regErrorMajorOtherRequired");
+      return valid && universityOk && majorOk;
     } else if (currentStep === 3) {
-      if (companiesOrder.length !== COMPANIES_LIST.length) {
+      return trigger(["skills", "experience_projects", "cv_link", "about_you"]);
+    } else if (currentStep === 4) {
+      if (ratedFields.every((field) => field.score === 1)) {
+        setStepError(lang === "ar" ? "ارفع تقييم المجالات اللي تعرفها" : "Raise the rating of the fields you know");
         return false;
       }
-
-      if (selectedFields.length === 0) {
+    } else if (currentStep === 5) {
+      if (!ranked) {
+        setStepError(lang === "ar" ? "رتّب الشركات حسب رغبتك أول" : "Put the companies in your order first");
         return false;
       }
-
-      const hasInvalidCustomField = selectedFields.some(
-        (f) => f.isCustom && !f.name.trim()
-      );
-      if (hasInvalidCustomField) {
-        return false;
-      }
-
-      return true;
     }
     return true;
   };
@@ -188,7 +203,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
   };
 
   const handleSubmitClick = async () => {
-    // Validate step 3 before showing confirmation
+    // Validate the last step before showing confirmation
     const isValid = await validateStep();
     if (isValid) {
       setShowConfirmation(true);
@@ -229,56 +244,16 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
     setValue("skills", newSkills);
   };
 
-  const isFieldSelected = (fieldName: string) => {
-    if (fieldName === "Other") {
-      return selectedFields.some((f) => f.isCustom);
-    }
-    return selectedFields.some((f) => f.name === fieldName && !f.isCustom);
-  };
-
-  const toggleField = (fieldName: string) => {
-    const isSelected = isFieldSelected(fieldName);
-    if (isSelected) {
-      setSelectedFields((prev) => {
-        if (fieldName === "Other") {
-          return prev.filter((f) => !f.isCustom);
-        }
-        return prev.filter((f) => !(f.name === fieldName && !f.isCustom));
-      });
-    } else {
-      if (selectedFields.length >= 2) return;
-      setSelectedFields((prev) => {
-        if (fieldName === "Other") {
-          return [...prev, { name: "", score: 5, isCustom: true }];
-        } else {
-          return [...prev, { name: fieldName, score: 5, isCustom: false }];
-        }
-      });
-    }
-  };
-
-  const updateFieldScore = (index: number, newScore: number) => {
-    setSelectedFields((prev) =>
-      prev.map((f, i) => (i === index ? { ...f, score: newScore } : f))
-    );
-  };
-
-  const updateCustomFieldName = (index: number, newName: string) => {
-    setSelectedFields((prev) =>
-      prev.map((f, i) => (i === index ? { ...f, name: newName } : f))
-    );
-  };
-
   const handleFormSubmit = handleSubmit(async () => {
     if (currentStep !== TOTAL_STEPS - 1) return;
 
     setSubmissionError("");
-    setIsDeclarationChecked(false);
+    resetConsents();
     setShowConfirmation(true);
   });
 
   const handleConfirmedSubmit = async () => {
-    if (!isDeclarationChecked) return;
+    if (!isInfoConfirmed || !isDurationConfirmed) return;
     setIsSubmitting(true);
 
     try {
@@ -294,16 +269,19 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
       formData.append("phone_number", data.phone_number);
       formData.append("university", universityName || "");
       formData.append("major", majorName || "");
-      formData.append("uni_id", data.uni_id);
       formData.append("graduation_year", data.graduation_year);
       formData.append("linkedin", data.linkedin || "");
       formData.append("skills", JSON.stringify(data.skills));
       formData.append("experience_projects", data.experience_projects || "");
       // No extra column in the database: the answer to "continue after?" is kept with the duration.
       formData.append("commitment_duration", `${data.commitment_duration} | continue after: ${data.continue_after}`);
-      const formattedCompaniesOrder = companiesOrder.map((name, index) => `${index + 1}-${name.toLowerCase()}`);
+      const formattedCompaniesOrder = companiesOrder.map(rankedCompanyLabel);
       formData.append("companies_ratings", JSON.stringify(formattedCompaniesOrder));
-      formData.append("expertise_fields", JSON.stringify(selectedFields));
+      formData.append("expertise_fields", JSON.stringify(ratedFields));
+      formData.append("city", data.city);
+      if (asksTravel) formData.append("willing_to_travel", data.willing_to_travel || "");
+      formData.append("full_time", data.full_time);
+      formData.append("about_you", data.about_you.trim());
       formData.append("cv_link", data.cv_link.trim());
 
       const response = await fetch("/api/register", {
@@ -323,7 +301,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
       }
 
       setSubmissionError("");
-      setIsDeclarationChecked(false);
+      resetConsents();
       setShowSuccess(true);
       setShowConfirmation(false);
     } catch (error: unknown) {
@@ -386,6 +364,28 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
     );
   }
 
+  const yesNoQuestion = (field: "willing_to_travel" | "full_time" | "continue_after", labelKey: string) => (
+    <div>
+      <p id={`${field}-label`} className="block text-sm font-semibold text-gray-800 mb-4">
+        {t(labelKey)}
+        <span className="text-red-500 ms-1">*</span>
+      </p>
+      <div role="radiogroup" aria-labelledby={`${field}-label`} className="flex gap-8">
+        {[
+          { value: "yes", label: t("regContinueYes") },
+          { value: "no", label: t("regContinueNo") },
+        ].map((opt) => (
+          <label key={opt.value} className="flex items-center cursor-pointer text-lg font-medium text-gray-800">
+            <input type="radio" value={opt.value} {...register(field)} className="absolute opacity-0" />
+            <span className="custom-radio" />
+            <span>{opt.label}</span>
+          </label>
+        ))}
+      </div>
+      {errors[field] && <p className="text-red-600 text-sm mt-2">{getErrorText(errors[field]?.message)}</p>}
+    </div>
+  );
+
   const ConfirmationModal = () => (
     <>
       {showConfirmation && (
@@ -400,10 +400,10 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
             <button
               onClick={() => {
                 setShowConfirmation(false);
-                setIsDeclarationChecked(false);
+                resetConsents();
                 setSubmissionError("");
               }}
-              className="absolute top-4 right-4 p-2 hover:bg-gray-100 rounded-full transition text-gray-500"
+              className="absolute top-4 end-4 p-2 hover:bg-gray-100 rounded-full transition text-gray-500"
             >
               <X className="w-5 h-5" />
             </button>
@@ -420,36 +420,52 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                 <p className="text-gray-800 font-semibold break-all">{getValues("email")}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500 font-semibold">{lang === "ar" ? "مجالات الخبرة" : "Expertise Fields"}</p>
+                <p className="text-xs text-gray-500 font-semibold">{lang === "ar" ? "أعلى تقييماتك" : "Your highest ratings"}</p>
                 <div className="space-y-1 mt-1">
-                  {selectedFields.map((field, idx) => (
-                    <div key={idx} className="flex justify-between text-sm text-gray-800 font-semibold">
-                      <span>{field.name || (lang === "ar" ? "مخصص" : "Custom")}</span>
+                  {ratedFields.slice(0, 3).map((field) => (
+                    <div key={field.name} className="flex justify-between text-sm text-gray-800 font-semibold">
+                      <span>{fieldName(field.name)}</span>
                       <span className="text-brand">({field.score}/10)</span>
                     </div>
                   ))}
                 </div>
               </div>
               <div>
-                <p className="text-xs text-gray-500 font-semibold">{lang === "ar" ? "ترتيب الشركات (المفضلة أولاً)" : "Companies Order (Fav First)"}</p>
-                <p className="text-gray-800 font-semibold text-sm break-words">
-                  {companiesOrder.slice(0, 3).join(" > ")}...
-                </p>
+                <p className="text-xs text-gray-500 font-semibold">{lang === "ar" ? "أول ٥ شركات عندك" : "Your top 5 companies"}</p>
+                <ol className="list-decimal list-inside text-gray-800 font-semibold text-sm">
+                  {companiesOrder.slice(0, 5).map((id) => (
+                    <li key={id}><bdi>{companyName(id)}</bdi></li>
+                  ))}
+                </ol>
               </div>
             </div>
-            <label className="flex items-start gap-3 mb-5 text-sm text-gray-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={isDeclarationChecked}
-                onChange={(e) => setIsDeclarationChecked(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-gray-300 text-brand focus:ring-brand"
-              />
-              <span>
-                {lang === "ar"
-                  ? "أقر بأن جميع المعلومات صحيحة وأنني سألتزم بالمدة التي اخترتها"
-                  : "I admit that all info is correct and I will commit the duration I choosed"}
-              </span>
-            </label>
+            <div className="space-y-3 mb-5">
+              {[
+                {
+                  id: "consent-info",
+                  checked: isInfoConfirmed,
+                  set: setIsInfoConfirmed,
+                  text: lang === "ar" ? "أقر بأن جميع المعلومات صحيحة" : "I confirm that all the information is correct",
+                },
+                {
+                  id: "consent-duration",
+                  checked: isDurationConfirmed,
+                  set: setIsDurationConfirmed,
+                  text: lang === "ar" ? "أقر بأني سألتزم بالمدة التي اخترتها" : "I confirm that I will commit to the duration I chose",
+                },
+              ].map((consent) => (
+                <label key={consent.id} className="flex items-start gap-3 text-sm text-gray-700 cursor-pointer select-none">
+                  <input
+                    id={consent.id}
+                    type="checkbox"
+                    checked={consent.checked}
+                    onChange={(e) => consent.set(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand focus:ring-brand"
+                  />
+                  <span>{consent.text}</span>
+                </label>
+              ))}
+            </div>
             {submissionError && (
               <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                 {submissionError}
@@ -459,7 +475,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
               <button
                 onClick={() => {
                   setShowConfirmation(false);
-                  setIsDeclarationChecked(false);
+                  resetConsents();
                   setSubmissionError("");
                 }}
                 className="flex-1 px-4 py-3 text-gray-600 font-semibold rounded-full border-2 border-gray-200 hover:bg-gray-50 transition"
@@ -468,7 +484,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
               </button>
               <button
                 onClick={handleConfirmedSubmit}
-                disabled={isSubmitting || !isDeclarationChecked}
+                disabled={isSubmitting || !isInfoConfirmed || !isDurationConfirmed}
                 className="flex-1 px-4 py-3 bg-brand text-white font-semibold rounded-full hover:bg-brand-light transition disabled:opacity-70"
               >
                 {isSubmitting ? (lang === "ar" ? "جاري..." : "Submitting...") : (lang === "ar" ? "تأكيد" : "Confirm")}
@@ -537,7 +553,15 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
             </p>
           </div>
 
-          <form onSubmit={handleFormSubmit} onClick={handleClickOutside}>
+          <form
+            onSubmit={handleFormSubmit}
+            onClick={handleClickOutside}
+            onChange={(e) => {
+              // An error goes away as soon as the student changes that answer. Next checks it again.
+              const field = (e.target as unknown as HTMLInputElement).name as keyof FormData;
+              if (field && errors[field]) clearErrors(field);
+            }}
+          >
             {/* Step 1 */}
             {currentStep === 0 && (
               <div className="step-card active">
@@ -624,12 +648,67 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                     />
                     {errors.phone_number && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.phone_number.message)}</p>}
                   </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
+                      {lang === "ar" ? "وش مدينتك؟" : "Which city are you in?"}
+                      <span className="text-red-500 ms-1">*</span>
+                    </label>
+                    <select
+                      {...register("city")}
+                      className={`w-full px-4 py-3.5 text-lg border-2 rounded-xl bg-gray-50 focus:bg-white focus:ring-4 outline-none transition ${
+                        errors.city ? "border-red-400 focus:border-red-400 focus:ring-red-100" : "border-gray-200 focus:border-brand focus:ring-brand/10"
+                      }`}
+                    >
+                      <option value="">{lang === "ar" ? "اختر مدينتك" : "Select your city"}</option>
+                      {CITIES.map((city) => (
+                        <option key={city.en} value={city.ar}>
+                          {city[lang === "ar" ? "ar" : "en"]}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.city && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.city.message)}</p>}
+                  </div>
                 </div>
               </div>
             )}
 
             {/* Step 2 */}
             {currentStep === 1 && (
+              <div className="step-card active">
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">{t("regAvailabilityTitle")}</h2>
+                <p className="text-gray-500 text-lg mb-8">{t("regAvailabilityDesc")}</p>
+
+                <div className="space-y-5">
+                  {asksTravel && yesNoQuestion("willing_to_travel", "regTravel")}
+                  {yesNoQuestion("full_time", "regFullTime")}
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
+                      {t("regCommitmentDuration")}
+                      <span className="text-red-500 ms-1">*</span>
+                    </label>
+                    <select
+                      {...register("commitment_duration")}
+                      className={`w-full px-4 py-3.5 text-lg border-2 rounded-xl bg-gray-50 focus:bg-white focus:ring-4 outline-none transition ${
+                        errors.commitment_duration ? "border-red-400 focus:border-red-400 focus:ring-red-100" : "border-gray-200 focus:border-brand focus:ring-brand/10"
+                      }`}
+                    >
+                      <option value="">{t("regSelectDuration")}</option>
+                      <option value="One week">{t("regCommitment1Week")}</option>
+                      <option value="Two weeks">{t("regCommitment2Weeks")}</option>
+                      <option value="One month or more">{t("regCommitment1Month")}</option>
+                    </select>
+                    {errors.commitment_duration && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.commitment_duration.message)}</p>}
+                  </div>
+
+                  {yesNoQuestion("continue_after", "regContinueAfter")}
+                </div>
+              </div>
+            )}
+
+            {/* Step 3 */}
+            {currentStep === 2 && (
               <div className="step-card active">
                 <h2 className="text-2xl font-bold text-gray-900 mb-2">{t("regNewStep2Title")}</h2>
                 <p className="text-gray-500 text-lg mb-8">{t("regNewStep2Desc")}</p>
@@ -715,23 +794,6 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      {t("regUniId")}
-                      <span className="text-red-500 ms-1">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder={t("regUniIdPlaceholder")}
-                      {...register("uni_id")}
-                      className={`w-full px-4 py-3.5 text-lg border-2 rounded-xl bg-gray-50 focus:bg-white focus:ring-4 outline-none transition ${
-                        errors.uni_id ? "border-red-400 focus:border-red-400 focus:ring-red-100" : "border-gray-200 focus:border-brand focus:ring-brand/10"
-                      }`}
-                      dir="ltr"
-                    />
-                    {errors.uni_id && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.uni_id.message)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       {t("regGraduationYear")}
                       <span className="text-red-500 ms-1">*</span>
                     </label>
@@ -769,8 +831,8 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
               </div>
             )}
 
-            {/* Step 3 */}
-            {currentStep === 2 && (
+            {/* Step 4 */}
+            {currentStep === 3 && (
               <div className="step-card active">
                 <h2 className="text-2xl font-bold text-gray-900 mb-2">{t("regNewStep3Title")}</h2>
                 <p className="text-gray-500 text-lg mb-8">{t("regNewStep3Desc")}</p>
@@ -797,6 +859,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                           onFocus={() => setSkillsDropdownOpen(true)}
                           placeholder={t("regSkillsPlaceholder")}
                           disabled={skills.length >= 7}
+                          maxLength={60}
                           className="flex-1 min-w-0 px-4 py-3.5 text-lg border-2 border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:border-brand focus:ring-4 focus:ring-brand/10 outline-none transition disabled:opacity-60"
                         />
                         <button
@@ -823,10 +886,23 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
 
                             return (
                               <>
+                                {skillInput.trim() ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => addSkill(skillInput)}
+                                    className="w-full text-start px-4 py-3 font-semibold text-[#F24E24] border-b border-gray-100 hover:bg-brand/10 transition"
+                                  >
+                                    {lang === "ar" ? "أضف" : "Add"} <bdi>«{skillInput.trim()}»</bdi>
+                                  </button>
+                                ) : (
+                                  <p className="px-4 py-3 text-sm font-semibold text-gray-600 border-b border-gray-100">
+                                    {lang === "ar" ? "ما لقيت مهارتك؟ اكتبها فوق واضغط إضافة" : "Can’t find your skill? Type it above and press Add"}
+                                  </p>
+                                )}
                                 {Object.entries(skillsGrouped).map(([category, categorySkills]) => {
                                   const filtered = categorySkills.filter(
                                     (skill) =>
-                                      skill.en.toLowerCase().includes(searchSkill) &&
+                                      (skill.en.toLowerCase().includes(searchSkill) || skill.ar.includes(searchSkill)) &&
                                       !allSkillsLower.includes(skill.en.toLowerCase())
                                   );
 
@@ -835,6 +911,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
 
                                   const categoryLabels: Record<string, string> = {
                                     computer: lang === "ar" ? "تكنولوجيا المعلومات" : "Computer & IT",
+                                    design: lang === "ar" ? "التصميم" : "Design",
                                     business: lang === "ar" ? "الأعمال" : "Business",
                                     general: lang === "ar" ? "عام" : "General",
                                   };
@@ -858,7 +935,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                                     </div>
                                   );
                                 })}
-                                {!hasResults && (
+                                {!hasResults && !skillInput.trim() && (
                                   <div className="px-4 py-3 text-center text-gray-500 text-sm">
                                     {lang === "ar" ? "لا توجد نتائج" : "No results found"}
                                   </div>
@@ -871,7 +948,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                     </div>
 
                     <p className="text-xs text-gray-500 mb-2">
-                      {skills.length}/7 {lang === "ar" ? "مهارات" : "skills"}
+                      {skills.length}/7 {lang === "ar" ? "مهارات، اختر من القائمة أو اكتب مهارتك" : "skills. Pick from the list or type your own"}
                     </p>
 
                     {skills.length > 0 && (
@@ -913,45 +990,6 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      {t("regCommitmentDuration")}
-                      <span className="text-red-500 ms-1">*</span>
-                    </label>
-                    <select
-                      {...register("commitment_duration")}
-                      className={`w-full px-4 py-3.5 text-lg border-2 rounded-xl bg-gray-50 focus:bg-white focus:ring-4 outline-none transition ${
-                        errors.commitment_duration ? "border-red-400 focus:border-red-400 focus:ring-red-100" : "border-gray-200 focus:border-brand focus:ring-brand/10"
-                      }`}
-                    >
-                      <option value="">{t("regSelectDuration")}</option>
-                      <option value="One week">{t("regCommitment1Week")}</option>
-                      <option value="Two weeks">{t("regCommitment2Weeks")}</option>
-                    </select>
-                    {errors.commitment_duration && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.commitment_duration.message)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-4">
-                      {t("regContinueAfter")}
-                      <span className="text-red-500 ms-1">*</span>
-                    </label>
-                    <div className="flex gap-8">
-                      {[
-                        { value: "yes", labelKey: "regContinueYes" },
-                        { value: "no", labelKey: "regContinueNo" },
-                      ].map((opt) => (
-                        <label key={opt.value} className="flex items-center cursor-pointer text-lg font-medium text-gray-800">
-                          <input type="radio" value={opt.value} {...register("continue_after", { onChange: () => { if (errors.continue_after) void trigger("continue_after"); } })} className="absolute opacity-0" />
-                          <span className="custom-radio" />
-                          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                          <span>{t(opt.labelKey as any)}</span>
-                        </label>
-                      ))}
-                    </div>
-                    {errors.continue_after && <p className="text-red-600 text-sm mt-2">{getErrorText(errors.continue_after.message)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       {t("regCvUpload")}
                       <span className="text-red-500 ms-1">*</span>
                     </label>
@@ -973,110 +1011,85 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                     <p className="text-sm text-gray-500 mt-2">{t("regCvLinkHint")}</p>
                     {errors.cv_link && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.cv_link.message)}</p>}
                   </div>
+
+                  <div>
+                    <label htmlFor="about-you" className="block text-sm font-semibold text-gray-800 mb-2">
+                      {t("regAboutYou")}
+                      <span className="text-red-500 ms-1">*</span>
+                    </label>
+                    <textarea
+                      id="about-you"
+                      {...register("about_you", {
+                        onChange: () => {
+                          if (errors.about_you) void trigger("about_you");
+                        },
+                      })}
+                      rows={6}
+                      maxLength={ABOUT_YOU_MAX}
+                      className={`w-full px-4 py-3.5 text-lg border-2 rounded-xl bg-gray-50 focus:bg-white focus:ring-4 outline-none transition resize-none ${
+                        errors.about_you ? "border-red-400 focus:border-red-400 focus:ring-red-100" : "border-gray-200 focus:border-brand focus:ring-brand/10"
+                      }`}
+                    />
+                    {errors.about_you && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.about_you.message)}</p>}
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Step 4: Star Ratings */}
-            {currentStep === 3 && (
+            {/* Step 4: rate every field */}
+            {currentStep === 4 && (
               <div className="step-card active">
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">{t("regNewStep4Title")}</h2>
-                <p className="text-gray-500 text-lg mb-2">{t("regNewStep4Desc")}</p>
-
-                <div className="space-y-8">
-                  {/* Companies */}
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                      {lang === "ar" ? "اسحب الشركة أو استخدم الأسهم لترتيبها" : "Drag a company or use the arrows to order them"}
-                    </h3>
-                    <CompanyRanking order={companiesOrder} onChange={setCompaniesOrder} ar={lang === "ar"} />
-                  </div>
-
-                  {/* Expertise Fields */}
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                      {lang === "ar" ? "مجالات الخبرة (اختر حتى 2)" : "Expertise Fields (Select up to 2)"}
-                    </h3>
-                    <div className="max-h-[500px] overflow-y-auto pr-2 space-y-4">
-                      {EXPERTISE_FIELDS_LIST.map((field) => {
-                        const selectedIndex = selectedFields.findIndex((f) =>
-                          field === "Other" ? f.isCustom : f.name === field && !f.isCustom
-                        );
-                        const isSelected = selectedIndex !== -1;
-                        const isLockout = selectedFields.length >= 2 && !isSelected;
-
-                        return (
-                          <div
-                            key={field}
-                            className={`p-4 rounded-xl border-2 transition-all duration-300 ${
-                              isSelected
-                                ? "border-brand bg-brand/5"
-                                : isLockout
-                                ? "border-gray-200 bg-gray-100 opacity-50 cursor-not-allowed"
-                                : "border-gray-200 bg-gray-50 hover:border-brand/50 cursor-pointer"
-                            }`}
-                            onClick={() => {
-                              if (isLockout) return;
-                              toggleField(field);
-                            }}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className={`font-semibold ${isLockout ? "text-gray-400" : "text-gray-800"}`}>
-                                {field === "Other" && lang === "ar" ? "أخرى" : field}
-                              </span>
-                              <div
-                                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
-                                  isSelected ? "border-brand bg-brand text-white" : "border-gray-300"
-                                }`}
-                              >
-                                {isSelected && <Check className="w-4 h-4" />}
-                              </div>
-                            </div>
-
-                            {isSelected && (
-                              <div className="mt-4 pt-4 border-t border-brand/20 space-y-4" onClick={(e) => e.stopPropagation()}>
-                                {field === "Other" && (
-                                  <div>
-                                    <label className="block text-xs font-semibold text-gray-500 mb-2">
-                                      {lang === "ar" ? "حدد مجال الخبرة" : "Specify Expertise Field"}
-                                    </label>
-                                    <input
-                                      type="text"
-                                      placeholder={lang === "ar" ? "أدخل مجال خبرتك" : "Enter your expertise field"}
-                                      value={selectedFields[selectedIndex].name}
-                                      onChange={(e) => updateCustomFieldName(selectedIndex, e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-brand transition text-gray-800 bg-white"
-                                    />
-                                  </div>
-                                )}
-
-                                <div>
-                                  <div className="flex justify-between text-xs text-gray-500 font-semibold mb-2">
-                                    <span>{lang === "ar" ? "مستوى الإتقان:" : "Proficiency Level:"}</span>
-                                    <span className="text-brand font-bold">{selectedFields[selectedIndex].score}/10</span>
-                                  </div>
-                                  <input
-                                    type="range"
-                                    min="1"
-                                    max="10"
-                                    value={selectedFields[selectedIndex].score}
-                                    onChange={(e) => updateFieldScore(selectedIndex, parseInt(e.target.value))}
-                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-brand"
-                                  />
-                                  <div className="flex justify-between text-[10px] text-gray-400 mt-1">
-                                    <span>{lang === "ar" ? "مبتدئ" : "Beginner (1)"}</span>
-                                    <span>{lang === "ar" ? "خبير" : "Expert (10)"}</span>
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">{lang === "ar" ? "مجالات الخبرة" : "Expertise Fields"}</h2>
+                <p className="text-gray-500 text-lg mb-6">
+                  {lang === "ar" ? "قيّم نفسك من ١ إلى ١٠ في كل مجال" : "Rate yourself from 1 to 10 in every field"}
+                </p>
+                <div className="divide-y divide-gray-100">
+                  {EXPERTISE_OPTIONS.map((field) => (
+                    <RatingRow
+                      key={field.en}
+                      label={field[lang === "ar" ? "ar" : "en"]}
+                      value={ratings[field.en]}
+                      onChange={(score) => setRatings((current) => ({ ...current, [field.en]: score }))}
+                    />
+                  ))}
+                </div>
+                <div className="mt-4 rounded-2xl bg-gray-50 p-4">
+                  <label htmlFor="other-field" className="block text-sm font-semibold text-gray-800 mb-2">
+                    {lang === "ar" ? "مجال ثاني (اختياري)" : "Another field (optional)"}
+                  </label>
+                  <input
+                    id="other-field"
+                    type="text"
+                    maxLength={80}
+                    value={otherField}
+                    onChange={(e) => setOtherField(e.target.value)}
+                    placeholder={lang === "ar" ? "اكتب المجال" : "Type the field"}
+                    className="w-full px-4 py-3 text-base border-2 border-gray-200 rounded-xl bg-white focus:border-brand outline-none transition"
+                  />
+                  {otherField.trim() && <RatingRow label={otherField.trim()} value={otherRating} onChange={setOtherRating} />}
                 </div>
               </div>
+            )}
+
+            {/* Step 5: rank the companies */}
+            {currentStep === 5 && (
+              <div className="step-card active">
+                <h2 className="text-2xl font-bold text-gray-900 mb-6">{lang === "ar" ? "رتّب الشركات" : "Rank the companies"}</h2>
+                <CompanyRanking
+                  order={companiesOrder}
+                  onChange={(next) => {
+                    setCompaniesOrder(next);
+                    setRanked(true);
+                  }}
+                  ar={lang === "ar"}
+                />
+              </div>
+            )}
+
+            {stepError && (
+              <p role="alert" className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                {stepError}
+              </p>
             )}
 
             {/* Navigation */}

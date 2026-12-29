@@ -33,9 +33,15 @@ export async function fetchAllRows(tab: AdminTab): Promise<Row[]> {
 
 export const cellText = (value: unknown): string => {
   if (value === null || value === undefined) return "";
+  if (typeof value === "boolean") return value ? "نعم" : "لا";
   if (Array.isArray(value)) {
     return value
-      .map(item => (item && typeof item === "object" ? String((item as Row).name ?? JSON.stringify(item)) : String(item)))
+      .map(item => {
+        if (!item || typeof item !== "object") return String(item);
+        const { name, score } = item as Row;
+        if (name === undefined) return JSON.stringify(item);
+        return score === undefined ? String(name) : `${name} (${score}/10)`;
+      })
       .join(" | ");
   }
   if (typeof value === "object") return JSON.stringify(value);

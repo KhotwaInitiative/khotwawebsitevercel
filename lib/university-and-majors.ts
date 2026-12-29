@@ -56,6 +56,9 @@ export const PROFESSIONAL_MAJORS: MajorOption[] = [
   { en: "Data Science", ar: "علم البيانات", category: "computer" },
   { en: "Cybersecurity", ar: "الأمن السيبراني", category: "computer" },
   { en: "Artificial Intelligence", ar: "الذكاء الاصطناعي", category: "computer" },
+  { en: "Management Information Systems (MIS)", ar: "نظم المعلومات الإدارية (MIS)", category: "computer" },
+  { en: "Industrial Engineering", ar: "الهندسة الصناعية", category: "computer" },
+  { en: "Graphic Design", ar: "التصميم الجرافيكي", category: "computer" },
   { en: "Web Development", ar: "تطوير الويب", category: "computer" },
   { en: "Cloud Computing", ar: "الحوسبة السحابية", category: "computer" },
 
@@ -64,6 +67,7 @@ export const PROFESSIONAL_MAJORS: MajorOption[] = [
   { en: "Finance", ar: "المالية", category: "business" },
   { en: "Human Resources Management", ar: "إدارة الموارد البشرية", category: "business" },
   { en: "Marketing", ar: "التسويق", category: "business" },
+  { en: "Media & Public Relations", ar: "الإعلام والعلاقات العامة", category: "business" },
   { en: "Accounting", ar: "المحاسبة", category: "business" },
   { en: "Entrepreneurship", ar: "ريادة الأعمال", category: "business" },
   { en: "Supply Chain Management", ar: "إدارة سلسلة التوريد", category: "business" },

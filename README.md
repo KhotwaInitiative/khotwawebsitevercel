@@ -51,6 +51,11 @@ Set `ADMIN_PASSWORD` (8 characters or more) in the Vercel environment variables 
 
 Students paste a link to their CV (for example a Google Drive link). The site stores the link in `registrations.cv_url` and uploads no files.
 
+## Companies in the registration form
+
+Edit `lib/companies.ts` to change the companies, their briefs or their fields. The form and `/api/register` both read it.
+Before deploying the form that asks for a city and no university ID, run `scripts/migration-registration-questions.sql` in the Supabase SQL Editor. Without it, applications fail to save.
+
 ## Opening and closing registration
 
 The team opens or closes student registration with the switch at the top of `/admin`. The choice is saved in the `site_settings` table (created by `scripts/migration-site-forms.sql`).
