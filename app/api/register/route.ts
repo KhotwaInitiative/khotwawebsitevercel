@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabase-server";
-import { ABOUT_YOU_MAX, CITIES, COMPANIES, DURATIONS, EXPERTISE_FIELDS, needsTravelAnswer, rankedCompanyLabel } from "@/lib/companies";
+import { ABOUT_YOU_MAX, CITIES, COMPANIES, DURATIONS, EXPERTISE_FIELDS, STAGES, needsTravelAnswer, rankedCompanyLabel } from "@/lib/companies";
 import { getRegistrationOpen } from "@/lib/registration-status";
 
 export async function POST(req: NextRequest) {
@@ -25,6 +25,9 @@ export async function POST(req: NextRequest) {
     const city = formData.get("city")?.toString() || "";
 
     // Step 2: Academic Information
+    // Pages opened before this question was added do not send a stage: those students always gave a university.
+    const education_stage = formData.get("education_stage")?.toString() || "";
+    const isHighSchool = education_stage === "High school";
     const university = formData.get("university")?.toString() || "";
     const university_custom =
       formData.get("university_other")?.toString() ||
@@ -46,6 +49,7 @@ export async function POST(req: NextRequest) {
 
     const travelAnswer = formData.get("willing_to_travel")?.toString() || "";
     const fullTimeAnswer = formData.get("full_time")?.toString() || "";
+    const startJan3 = formData.get("start_jan_3")?.toString() || "";
     const freeJan10To14 = formData.get("free_jan_10_to_14")?.toString() || "";
     // Form data sends each line break as two characters, which would count against the limit.
     const about_you = (formData.get("about_you")?.toString() || "").replace(/\r\n/g, "\n").trim();
@@ -62,7 +66,8 @@ export async function POST(req: NextRequest) {
     // Validate required fields
     if (
       !full_name || !gender || !email || !phone_number || !CITIES.some(option => option.ar === city) ||
-      !university || !major || !graduation_year || !commitment_duration ||
+      (education_stage && (!STAGES.some(option => option.value === education_stage) || !["yes", "no"].includes(startJan3))) ||
+      (!isHighSchool && (!university || !major || !graduation_year)) || !commitment_duration ||
       !Array.isArray(expertise_fields) || expertise_fields.length === 0 ||
       !cv_link || (needsTravelAnswer(city) && !["yes", "no"].includes(travelAnswer)) || ![fullTimeAnswer, freeJan10To14].every(answer => ["yes", "no"].includes(answer)) || !about_you || about_you.length > ABOUT_YOU_MAX
     ) {
@@ -153,11 +158,13 @@ export async function POST(req: NextRequest) {
         city,
         willing_to_travel: needsTravelAnswer(city) ? travelAnswer === "yes" : null,
         full_time: fullTimeAnswer === "yes",
+        start_jan_3: startJan3 ? startJan3 === "yes" : null,
         free_jan_10_to_14: freeJan10To14 === "yes",
         about_you,
-        university: finalUniversity,
-        major: finalMajor,
-        graduation_year,
+        education_stage: education_stage || null,
+        university: isHighSchool ? null : finalUniversity,
+        major: isHighSchool ? null : finalMajor,
+        graduation_year: isHighSchool ? null : graduation_year,
         linkedin,
         skills,
         experience_projects,
