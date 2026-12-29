@@ -176,6 +176,14 @@ export default function CompanyRanking({ order, onChange, ar }: Props) {
                 <p className="mt-1.5 flex items-center gap-1 text-sm font-semibold text-gray-700">
                   <MapPin className="h-4 w-4 shrink-0 text-[#F24E24]" aria-hidden="true" />
                   {companyById(company)?.city[lang]}
+                {/* eslint-disable-next-line @next/next/no-img-element -- tiny files that need no resizing */}
+                <img
+                  src={`/companies/${company}.webp`}
+                  alt=""
+                  draggable={false}
+                  style={{ filter: "none" }}
+                  className="pointer-events-none ms-auto h-8 w-20 shrink-0 object-contain"
+                />
                 </p>
                 <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-gray-700">
                   {companyById(company)?.fields.map(field => (
