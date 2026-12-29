@@ -14,6 +14,7 @@ import { ABOUT_YOU_MAX, CITIES, COMPANIES, DURATIONS, EXPERTISE_FIELDS, companyB
 import CompanyRanking from "./CompanyRanking";
 
 const TOTAL_STEPS = 6;
+const ACADEMIC_STEP = 2;
 
 const EXPERTISE_OPTIONS = Object.values(EXPERTISE_FIELDS);
 
@@ -143,6 +144,10 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
   const stage = watch("education_stage");
   const asksUniversity = stage === "University" || stage === "Fresh graduate";
   const asksGraduationYear = stage === "University";
+  // High school students have nothing to answer in the academic step, so they go past it.
+  const skipsAcademicStep = stage === "High school";
+  const totalSteps = skipsAcademicStep ? TOTAL_STEPS - 1 : TOTAL_STEPS;
+  const stepNumber = skipsAcademicStep && currentStep > ACADEMIC_STEP ? currentStep : currentStep + 1;
   // Asked only outside Riyadh and Jeddah, where the companies are.
   const asksTravel = needsTravelAnswer(watch("city") ?? "");
 
@@ -178,7 +183,6 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
       const travelOk = requireAnswer(asksTravel, "willing_to_travel", "regErrorAnswerRequired");
       return valid && travelOk;
     } else if (currentStep === 2) {
-      const valid = await trigger(["linkedin"]);
       const answers = [
         requireAnswer(asksUniversity, "university", "regErrorUniversityRequired"),
         requireAnswer(asksUniversity && selectedUniversity === "Other", "university_other", "regErrorUniversityOtherRequired"),
@@ -186,9 +190,9 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
         requireAnswer(asksUniversity && selectedMajor === "Other", "major_other", "regErrorMajorOtherRequired"),
         requireAnswer(asksGraduationYear, "graduation_year", "regErrorGraduationYearRequired"),
       ];
-      return valid && answers.every(Boolean);
+      return answers.every(Boolean);
     } else if (currentStep === 3) {
-      return trigger(["skills", "experience_projects", "cv_link", "about_you"]);
+      return trigger(["skills", "experience_projects", "cv_link", "linkedin", "about_you"]);
     } else if (currentStep === 4) {
       if (ratedFields.every((field) => field.score === 1)) {
         setStepError(lang === "ar" ? "ارفع تقييم المجالات اللي تعرفها" : "Raise the rating of the fields you know");
@@ -206,13 +210,13 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
   const goNext = async () => {
     const isValid = await validateStep();
     if (isValid && currentStep < TOTAL_STEPS - 1) {
-      setCurrentStep((s) => s + 1);
+      setCurrentStep((s) => s + (skipsAcademicStep && s + 1 === ACADEMIC_STEP ? 2 : 1));
     }
   };
 
   const goPrev = () => {
     if (currentStep > 0) {
-      setCurrentStep((s) => s - 1);
+      setCurrentStep((s) => s - (skipsAcademicStep && s - 1 === ACADEMIC_STEP ? 2 : 1));
     }
   };
 
@@ -346,7 +350,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
     }
   };
 
-  const progressPercent = ((currentStep + 1) / TOTAL_STEPS) * 100;
+  const progressPercent = (stepNumber / totalSteps) * 100;
 
   if (!isRegistrationOpen) {
     return (
@@ -579,7 +583,7 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
               />
             </div>
             <p className="text-sm text-gray-400 font-semibold uppercase tracking-wider">
-              {t("stepWord")} {currentStep + 1} / {TOTAL_STEPS}
+              {t("stepWord")} {stepNumber} / {totalSteps}
             </p>
           </div>
 
@@ -848,22 +852,6 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                     {errors.graduation_year && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.graduation_year.message)}</p>}
                   </div>
                   )}
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      {t("regLinkedInOptional")}
-                    </label>
-                    <input
-                      type="url"
-                      placeholder="https://linkedin.com/in/yourprofile"
-                      {...register("linkedin")}
-                      className={`w-full px-4 py-3.5 text-lg border-2 rounded-xl bg-gray-50 focus:bg-white focus:ring-4 outline-none transition ${
-                        errors.linkedin ? "border-red-400 focus:border-red-400 focus:ring-red-100" : "border-gray-200 focus:border-brand focus:ring-brand/10"
-                      }`}
-                      dir="ltr"
-                    />
-                    {errors.linkedin && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.linkedin.message)}</p>}
-                  </div>
                 </div>
               </div>
             )}
@@ -1047,6 +1035,22 @@ export default function RegisterForm({ isRegistrationOpen }: { isRegistrationOpe
                     />
                     <p className="text-sm text-gray-500 mt-2">{t("regCvLinkHint")}</p>
                     {errors.cv_link && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.cv_link.message)}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
+                      {t("regLinkedInOptional")}
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="https://linkedin.com/in/yourprofile"
+                      {...register("linkedin")}
+                      className={`w-full px-4 py-3.5 text-lg border-2 rounded-xl bg-gray-50 focus:bg-white focus:ring-4 outline-none transition ${
+                        errors.linkedin ? "border-red-400 focus:border-red-400 focus:ring-red-100" : "border-gray-200 focus:border-brand focus:ring-brand/10"
+                      }`}
+                      dir="ltr"
+                    />
+                    {errors.linkedin && <p className="text-red-600 text-sm mt-1">{getErrorText(errors.linkedin.message)}</p>}
                   </div>
 
                   <div>
