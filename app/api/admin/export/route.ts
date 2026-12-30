@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminSignedIn } from "@/lib/admin-auth";
-import { ADMIN_TABS, AdminTab, cellText, fetchAllRows, filterRows, toStudentRecord } from "@/lib/admin-data";
+import { ADMIN_TABS, AdminTab, Row, cellText, fetchAllRows, filterRows, toStudentRecord } from "@/lib/admin-data";
+import { fetchCheckedStudents } from "@/lib/checked-students";
 import { applyStudentFilters, filtersFromParams } from "@/lib/student-filters";
 import { isSupabaseConfigured } from "@/lib/supabase-server";
 
@@ -25,14 +26,15 @@ export async function GET(req: NextRequest) {
   const tab = (ADMIN_TABS as readonly string[]).includes(requested) ? (requested as AdminTab) : "students";
 
   try {
-    const all = await fetchAllRows(tab);
+    const [data, checked] = await Promise.all([fetchAllRows(tab), tab === "students" ? fetchCheckedStudents() : null]);
+    const all: Row[] = checked ? data.map(row => ({ ...row, checked_at: checked.get(String(row.id)) ?? "" })) : data;
     const columns = Array.from(new Set(all.flatMap(row => Object.keys(row))));
     // The download holds the rows on screen, in the same order.
     const filters = filtersFromParams(req.nextUrl.searchParams);
     let rows = filterRows(all, filters.q);
     if (tab === "students") {
       const byId = new Map(all.map(row => [String(row.id), row]));
-      rows = applyStudentFilters(all.map(toStudentRecord), filters).map(record => byId.get(record.id)!);
+      rows = applyStudentFilters(data.map(row => toStudentRecord(row, checked!.has(String(row.id)))), filters).map(record => byId.get(record.id)!);
     }
     const lines = [columns.map(csvCell).join(","), ...rows.map(row => columns.map(column => csvCell(row[column])).join(","))];
     // The BOM makes Excel read Arabic correctly.
