@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminSignedIn } from "@/lib/admin-auth";
-import { ADMIN_TABS, AdminTab, cellText, fetchAllRows } from "@/lib/admin-data";
+import { ADMIN_TABS, AdminTab, cellText, fetchAllRows, filterRows, toStudentRecord } from "@/lib/admin-data";
+import { applyStudentFilters, filtersFromParams } from "@/lib/student-filters";
 import { isSupabaseConfigured } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +25,15 @@ export async function GET(req: NextRequest) {
   const tab = (ADMIN_TABS as readonly string[]).includes(requested) ? (requested as AdminTab) : "students";
 
   try {
-    const rows = await fetchAllRows(tab);
-    const columns = Array.from(new Set(rows.flatMap(row => Object.keys(row))));
+    const all = await fetchAllRows(tab);
+    const columns = Array.from(new Set(all.flatMap(row => Object.keys(row))));
+    // The download holds the rows on screen, in the same order.
+    const filters = filtersFromParams(req.nextUrl.searchParams);
+    let rows = filterRows(all, filters.q);
+    if (tab === "students") {
+      const byId = new Map(all.map(row => [String(row.id), row]));
+      rows = applyStudentFilters(all.map(toStudentRecord), filters).map(record => byId.get(record.id)!);
+    }
     const lines = [columns.map(csvCell).join(","), ...rows.map(row => columns.map(column => csvCell(row[column])).join(","))];
     // The BOM makes Excel read Arabic correctly.
     const body = "﻿" + lines.join("\r\n");
