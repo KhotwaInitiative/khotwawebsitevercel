@@ -106,11 +106,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Every company from the shared list, once each, saved as "rank-name"
+    // Every company from the shared list, once each, saved as "rank-name".
+    // A page opened before a company joined sends the list without it, and is still accepted.
     const rankedIds = Array.isArray(companies_ratings)
       ? companies_ratings.map((item, index) => COMPANIES.find(company => rankedCompanyLabel(company.id, index) === item)?.id)
       : [];
-    if (rankedIds.length !== COMPANIES.length || rankedIds.some(id => !id) || new Set(rankedIds).size !== COMPANIES.length) {
+    if (rankedIds.some(id => !id) || new Set(rankedIds).size !== rankedIds.length || !COMPANIES.every(company => company.late || rankedIds.includes(company.id))) {
       return NextResponse.json({ error: "Invalid companies order list." }, { status: 400 });
     }
 
