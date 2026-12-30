@@ -36,9 +36,11 @@ export type Company = {
   id: string;
   name: Text;
   /** One line on what the company does, from its own website. */
-  brief: Text;
+  brief?: Text;
   /** The fields it takes students in. Empty until the company says. */
   fields: FieldId[];
+  /** Wanted fields that students do not rate, shown on the card only. */
+  alsoWants?: Text[];
   /** Where the training is. Left out until the company says. */
   city?: Text;
   /** Joined after registration opened, so pages opened before that send a ranking without it. */
@@ -160,6 +162,13 @@ export const COMPANIES: Company[] = [
     brief: { ar: "وكلاء ذكاء اصطناعي للمصانع وسلاسل الإمداد والعمليات الصناعية", en: "AI agents for factories, supply chains and industrial operations" },
     fields: ["product"],
     city: RIYADH,
+    late: true,
+  },
+  {
+    id: "sky-events",
+    name: { ar: "سكاي إيفنتس", en: "Sky Events" },
+    fields: ["design", "marketing", "ai", "business"],
+    alsoWants: [{ ar: "تنظيم الفعاليات", en: "Events" }],
     late: true,
   },
 ];
