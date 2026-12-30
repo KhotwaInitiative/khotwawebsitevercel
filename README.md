@@ -46,6 +46,7 @@ npm run dev
 
 `/admin` lists student applications, company requests and contact messages, with search and a spreadsheet download.
 Student applications also have filters (company and rank, field scores, availability, study, skills, words in the experience, date). They are kept in the page address, and the download holds only the rows on screen.
+Each student application has a check ("تم") the team presses when it is done with that student. Checks are saved in `site_settings`, one row per student, and can be filtered.
 The filters live in `lib/student-filters.ts`, which the panel and `/api/admin/export` both use.
 Set `ADMIN_PASSWORD` (8 characters or more) in the Vercel environment variables to switch it on. Without it the page stays locked.
 

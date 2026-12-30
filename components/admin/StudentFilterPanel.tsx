@@ -34,6 +34,7 @@ const FACET_TITLE: Record<Facet, string> = {
 };
 
 const ANSWER_TITLE: Record<AnswerKey, string> = {
+  checked: "عليه علامة تم",
   fullTime: "متفرغ بدوام كامل",
   jan3: "يبدأ من ٣ يناير",
   jan10: "متفرغ ١٠ إلى ١٤ يناير",
@@ -341,7 +342,8 @@ export default function StudentFilterPanel({ records, filters, onChange }: Props
         {answer("linkedin")}
       </Group>
 
-      <Group title="تاريخ التقديم">
+      <Group title="المتابعة والتاريخ">
+        {answer("checked")}
         {(["from", "to"] as const).map(key => (
           <Field key={key} title={key === "from" ? "من يوم" : "إلى يوم"}>
             {id => <input id={id} type="date" value={filters[key]} onChange={event => onChange({ [key]: event.target.value })} className={CONTROL} />}

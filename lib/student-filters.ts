@@ -23,6 +23,8 @@ export type StudentRecord = {
   university: string;
   major: string;
   year: string;
+  /** The team pressed the check on this application. */
+  checked: boolean;
   linkedin: boolean;
   experience: boolean;
   skills: string[];
@@ -39,7 +41,7 @@ export type StudentRecord = {
 export type Answer = "" | "yes" | "no" | "none";
 export const FACETS = ["stage", "gender", "city", "university", "major", "year", "duration", "skills"] as const;
 export type Facet = (typeof FACETS)[number];
-export const ANSWERS = ["fullTime", "jan3", "jan10", "travel", "goOn", "linkedin", "experience"] as const;
+export const ANSWERS = ["checked", "fullTime", "jan3", "jan10", "travel", "goOn", "linkedin", "experience"] as const;
 export type AnswerKey = (typeof ANSWERS)[number];
 export const SORTS = ["newest", "oldest", "name", "score", "rank"] as const;
 export type Sort = (typeof SORTS)[number];
@@ -69,7 +71,7 @@ export const PLACES = ["1", "3", "5", "10"];
 export const NO_FILTERS: StudentFilters = {
   q: "", keywords: "",
   stage: [], gender: [], city: [], university: [], major: [], year: [], duration: [], skills: [],
-  fullTime: "", jan3: "", jan10: "", travel: "", goOn: "", linkedin: "", experience: "",
+  checked: "", fullTime: "", jan3: "", jan10: "", travel: "", goOn: "", linkedin: "", experience: "",
   allSkills: false, fields: [], minScore: DEFAULT_MIN_SCORE, allFields: false,
   company: "", place: "", from: "", to: "", sort: "newest",
 };

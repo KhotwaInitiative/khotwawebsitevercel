@@ -5,6 +5,9 @@ import { companyById } from "@/lib/companies";
 import { Sort, StudentFilters, StudentRecord, activeSort, applyStudentFilters, countFilters, fieldLabel, filtersToParams, normalize } from "@/lib/student-filters";
 import StudentFilterPanel, { ActiveFilters } from "./StudentFilterPanel";
 
+/** The word on the check the team presses when it is done with a student. */
+const CHECK_LABEL = "تم";
+
 type TabKey = "students" | "companies" | "messages";
 type Item = { id: string; search: string; card: ReactNode };
 /** `rows` is null when the list could not be read. */
@@ -26,17 +29,45 @@ export default function AdminBoard({
   initialTab,
   initialFilters,
   tabs,
-  students,
+  students: loaded,
+  checksReady,
 }: {
   initialTab: TabKey;
   initialFilters: StudentFilters;
   tabs: TabInfo[];
   students: StudentRecord[];
+  /** False when the checks could not be read. They are then hidden, so a done student never looks new. */
+  checksReady: boolean;
 }) {
   const [tab, setTab] = useState<TabKey>(initialTab);
   const [filters, setFilters] = useState(initialFilters);
   const [panelOpen, setPanelOpen] = useState(false);
   const change = (next: Partial<StudentFilters>) => setFilters(current => ({ ...current, ...next }));
+
+  // Checks pressed since the page loaded, on top of the ones that came with it.
+  const [pressed, setPressed] = useState<Record<string, boolean>>({});
+  const [saving, setSaving] = useState<Record<string, boolean>>({});
+  const [checkError, setCheckError] = useState(false);
+  const students = useMemo(() => loaded.map(record => (record.id in pressed ? { ...record, checked: pressed[record.id] } : record)), [loaded, pressed]);
+  const done = students.filter(record => record.checked).length;
+
+  const press = async (id: string, checked: boolean) => {
+    setCheckError(false);
+    setSaving(current => ({ ...current, [id]: true }));
+    setPressed(current => ({ ...current, [id]: checked }));
+    try {
+      const res = await fetch("/api/admin/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, checked }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+    } catch {
+      setPressed(current => ({ ...current, [id]: !checked }));
+      setCheckError(true);
+    }
+    setSaving(current => ({ ...current, [id]: false }));
+  };
 
   const query = filters.q;
   const current = tabs.find(item => item.key === tab);
@@ -80,6 +111,28 @@ export default function AdminBoard({
     ];
   };
 
+  const checkButton = (id: string) => {
+    const record = byId.get(id);
+    const checked = record?.checked ?? false;
+    return (
+      <button
+        type="button"
+        aria-pressed={checked}
+        aria-label={`${CHECK_LABEL}: ${record?.name ?? ""}`}
+        disabled={saving[id]}
+        onClick={() => press(id, !checked)}
+        className={`shrink-0 w-14 h-14 flex flex-col items-center justify-center rounded-2xl border-2 text-xs font-bold transition ${
+          checked ? "bg-emerald-700 border-emerald-700 text-white" : "bg-white border-white text-gray-600 hover:border-emerald-700 hover:text-emerald-700"
+        }`}
+      >
+        <span className="text-lg leading-none" aria-hidden="true">
+          {checked ? "✓" : "○"}
+        </span>
+        {CHECK_LABEL}
+      </button>
+    );
+  };
+
   const list = ({ key, rows }: TabInfo) => {
     if (!rows) return <div className="mt-3 bg-white rounded-2xl p-8 text-gray-600">تعذر قراءة البيانات حدّث الصفحة بعد قليل</div>;
     if (rows.length === 0) return <div className="mt-3 bg-white rounded-2xl p-10 text-center text-gray-500">لا توجد طلبات بعد</div>;
@@ -95,7 +148,14 @@ export default function AdminBoard({
             const tags = key === "students" && visible.has(id) ? reasons(id) : [];
             return (
               <li key={id} hidden={!visible.has(id)}>
-                {cards.get(id)}
+                {key === "students" && checksReady ? (
+                  <div className="flex items-start gap-2">
+                    {checkButton(id)}
+                    <div className={`flex-1 min-w-0 transition-opacity ${byId.get(id)?.checked ? "opacity-60 focus-within:opacity-100 hover:opacity-100" : ""}`}>{cards.get(id)}</div>
+                  </div>
+                ) : (
+                  cards.get(id)
+                )}
                 {tags.length > 0 && (
                   <p className="flex flex-wrap gap-x-4 gap-y-1 px-4 sm:px-5 pt-1.5 pb-2 text-xs font-semibold text-gray-600">
                     {tags.map(tag => (
@@ -184,6 +244,7 @@ export default function AdminBoard({
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600">
         <p aria-live="polite">
           {narrowed ? `${shown} نتيجة من ${current?.rows?.length ?? 0}` : `${current?.rows?.length ?? 0} ${current?.label ?? ""}`}
+          {isStudents && checksReady && students.length > 0 && ` · ${CHECK_LABEL} ${done} من ${students.length}`}
         </p>
         {isStudents && students.length > 0 && (
           <label className="flex items-center gap-2">
@@ -204,6 +265,12 @@ export default function AdminBoard({
           </label>
         )}
       </div>
+
+      {isStudents && (checkError || !checksReady) && (
+        <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {checkError ? "ما انحفظت العلامة، جرّب مرة ثانية" : "تعذر قراءة علامات «تم»، حدّث الصفحة بعد قليل"}
+        </p>
+      )}
 
       {tabs.map(item => (
         <div key={item.key} data-panel={item.key} hidden={item.key !== tab}>

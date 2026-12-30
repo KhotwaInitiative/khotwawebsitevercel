@@ -63,7 +63,7 @@ const answer = (value: unknown) => (typeof value === "boolean" ? value : null);
 const items = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
 /** Reduces an application to what the filters in the panel need. */
-export function toStudentRecord(row: Row): StudentRecord {
+export function toStudentRecord(row: Row, checked: boolean): StudentRecord {
   const [duration, goOn] = text(row.commitment_duration).split(" | continue after: ");
   const university = canonical("university", text(row.university));
   const major = canonical("major", text(row.major));
@@ -98,6 +98,7 @@ export function toStudentRecord(row: Row): StudentRecord {
     university,
     major,
     year: text(row.graduation_year),
+    checked,
     linkedin: text(row.linkedin) !== "",
     experience: text(row.experience_projects) !== "",
     skills,
