@@ -174,8 +174,8 @@ export default function CompanyRanking({ order, onChange, ar }: Props) {
               <div className="px-2 pb-1 pt-2 text-start sm:ps-10">
                 <p className="text-sm leading-relaxed text-gray-600">{companyById(company)?.brief[lang]}</p>
                 <p className="mt-1.5 flex items-center gap-1 text-sm font-semibold text-gray-700">
-                  <MapPin className="h-4 w-4 shrink-0 text-[#F24E24]" aria-hidden="true" />
-                  {companyById(company)?.city[lang]}
+                  {companyById(company)?.city && <MapPin className="h-4 w-4 shrink-0 text-[#F24E24]" aria-hidden="true" />}
+                  {companyById(company)?.city?.[lang]}
                 {/* eslint-disable-next-line @next/next/no-img-element -- tiny files that need no resizing */}
                 <img
                   src={`/companies/${company}.webp`}

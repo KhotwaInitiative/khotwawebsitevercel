@@ -37,10 +37,12 @@ export type Company = {
   name: Text;
   /** One line on what the company does, from its own website. */
   brief: Text;
-  /** The fields it takes students in. */
+  /** The fields it takes students in. Empty until the company says. */
   fields: FieldId[];
-  /** Where the training is. */
-  city: Text;
+  /** Where the training is. Left out until the company says. */
+  city?: Text;
+  /** Joined after registration opened, so pages opened before that send a ranking without it. */
+  late?: true;
 };
 
 const RIYADH: Text = { ar: "الرياض", en: "Riyadh" };
@@ -151,6 +153,13 @@ export const COMPANIES: Company[] = [
     brief: { ar: "منصة تمويل جماعي مرخّصة من البنك المركزي السعودي تربط المستثمرين بالشركات", en: "A crowdfunding platform licensed by the Saudi Central Bank that connects investors with companies" },
     fields: ["business", "it", "cyber"],
     city: RIYADH,
+  },
+  {
+    id: "loura",
+    name: { ar: "لورا", en: "Loura" },
+    brief: { ar: "وكلاء ذكاء اصطناعي للمصانع وسلاسل الإمداد والعمليات الصناعية", en: "AI agents for factories, supply chains and industrial operations" },
+    fields: [],
+    late: true,
   },
 ];
 
