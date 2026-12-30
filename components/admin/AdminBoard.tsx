@@ -1,54 +1,115 @@
 "use client";
 
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { companyById } from "@/lib/companies";
+import { Sort, StudentFilters, StudentRecord, activeSort, applyStudentFilters, countFilters, fieldLabel, filtersToParams, normalize } from "@/lib/student-filters";
+import StudentFilterPanel, { ActiveFilters } from "./StudentFilterPanel";
 
 type TabKey = "students" | "companies" | "messages";
-type TabInfo = { key: TabKey; label: string; count: number | null };
+type Item = { id: string; search: string; card: ReactNode };
+/** `rows` is null when the list could not be read. */
+type TabInfo = { key: TabKey; label: string; rows: Item[] | null };
+
+const SORT_LABEL: Record<Sort, string> = {
+  newest: "الأحدث",
+  oldest: "الأقدم",
+  name: "الاسم",
+  score: "الأقوى في المجالات",
+  rank: "ترتيب الشركة",
+};
 
 /**
- * Tabs, search and export for the team panel. All three lists arrive with the page,
- * so switching tabs and searching happen in the browser with no wait.
+ * Tabs, search, filters and export for the team panel. All three lists arrive with the page,
+ * so switching tabs, searching and filtering happen in the browser with no wait.
  */
 export default function AdminBoard({
   initialTab,
-  initialQuery,
+  initialFilters,
   tabs,
-  panels,
+  students,
 }: {
   initialTab: TabKey;
-  initialQuery: string;
+  initialFilters: StudentFilters;
   tabs: TabInfo[];
-  panels: Record<TabKey, ReactNode>;
+  students: StudentRecord[];
 }) {
   const [tab, setTab] = useState<TabKey>(initialTab);
-  const [query, setQuery] = useState(initialQuery);
-  const [shown, setShown] = useState<number | null>(null);
-  const lists = useRef<HTMLDivElement>(null);
+  const [filters, setFilters] = useState(initialFilters);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const change = (next: Partial<StudentFilters>) => setFilters(current => ({ ...current, ...next }));
+
+  const query = filters.q;
   const current = tabs.find(item => item.key === tab);
+  const isStudents = tab === "students";
+  const used = countFilters(filters);
+  const narrowed = Boolean(query.trim()) || (isStudents && used > 0);
 
-  // Keep the address in step, so a refresh or a shared link opens the same tab.
+  // Keep the address in step, so a refresh or a shared link opens the same list.
   useEffect(() => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", tab);
-    if (query.trim()) url.searchParams.set("q", query.trim());
-    else url.searchParams.delete("q");
-    url.searchParams.delete("page");
-    window.history.replaceState(null, "", url);
-  }, [tab, query]);
+    const params = filtersToParams(filters);
+    params.set("tab", tab);
+    window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
+  }, [tab, filters]);
 
-  // Hide the rows that do not match the search.
-  useEffect(() => {
-    const panel = lists.current?.querySelector<HTMLElement>(`[data-panel="${tab}"]`);
-    if (!panel) return;
-    const words = query.trim().toLowerCase();
-    let count = 0;
-    panel.querySelectorAll<HTMLElement>("li[data-search]").forEach(row => {
-      const match = !words || (row.dataset.search || "").includes(words);
-      row.hidden = !match;
-      if (match) count++;
-    });
-    setShown(words ? count : null);
-  }, [tab, query]);
+  // The ids to show in each list, in order. Typing stays quick while a long list catches up.
+  const settled = useDeferredValue(filters);
+  const matches = useMemo(() => {
+    const words = normalize(settled.q);
+    const ids = (key: TabKey) => (tabs.find(item => item.key === key)?.rows ?? []).filter(row => row.search.includes(words)).map(row => row.id);
+    return {
+      students: applyStudentFilters(students, settled).map(record => record.id),
+      companies: ids("companies"),
+      messages: ids("messages"),
+    };
+  }, [settled, students, tabs]);
+  const byId = useMemo(() => new Map(students.map(record => [record.id, record])), [students]);
+  const shown = matches[tab].length;
+
+  const exportParams = isStudents ? filtersToParams(filters) : new URLSearchParams(query.trim() ? { q: query.trim() } : undefined);
+  exportParams.set("tab", tab);
+
+  /** Why a student is in the list: their scores in the chosen fields and their place for the chosen company. */
+  const reasons = (id: string) => {
+    const record = byId.get(id);
+    if (!record) return [];
+    const company = companyById(settled.company);
+    const rank = record.ranks[settled.company];
+    return [
+      ...(company ? [`${company.name.ar}: ${rank ? `الخيار ${rank}` : "ما رتّبها"}`] : []),
+      ...settled.fields.map(field => `${fieldLabel(field)}: ${record.scores[field] ?? "–"}`),
+    ];
+  };
+
+  const list = ({ key, rows }: TabInfo) => {
+    if (!rows) return <div className="mt-3 bg-white rounded-2xl p-8 text-gray-600">تعذر قراءة البيانات حدّث الصفحة بعد قليل</div>;
+    if (rows.length === 0) return <div className="mt-3 bg-white rounded-2xl p-10 text-center text-gray-500">لا توجد طلبات بعد</div>;
+    const cards = new Map(rows.map(row => [row.id, row.card]));
+    const visible = new Set(matches[key]);
+    // Rows that do not match stay on the page, hidden, so clearing a filter is instant.
+    const order = [...matches[key], ...rows.filter(row => !visible.has(row.id)).map(row => row.id)];
+    return (
+      <>
+        {visible.size === 0 && <div className="mt-3 bg-white rounded-2xl p-10 text-center text-gray-500">لا يوجد طلب يطابق اختياراتك</div>}
+        <ul className="mt-3 space-y-2">
+          {order.map(id => {
+            const tags = key === "students" && visible.has(id) ? reasons(id) : [];
+            return (
+              <li key={id} hidden={!visible.has(id)}>
+                {cards.get(id)}
+                {tags.length > 0 && (
+                  <p className="flex flex-wrap gap-x-4 gap-y-1 px-4 sm:px-5 pt-1.5 pb-2 text-xs font-semibold text-gray-600">
+                    {tags.map(tag => (
+                      <bdi key={tag}>{tag}</bdi>
+                    ))}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </>
+    );
+  };
 
   return (
     <>
@@ -66,7 +127,7 @@ export default function AdminBoard({
               }`}
             >
               <span className={`block text-sm font-semibold ${active ? "text-white/70" : "text-gray-500"}`}>{item.label}</span>
-              <span className="block mt-1 text-4xl font-bold tabular-nums">{item.count ?? "–"}</span>
+              <span className="block mt-1 text-4xl font-bold tabular-nums">{item.rows?.length ?? "–"}</span>
             </button>
           );
         })}
@@ -77,7 +138,7 @@ export default function AdminBoard({
           <input
             type="search"
             value={query}
-            onChange={event => setQuery(event.target.value.slice(0, 100))}
+            onChange={event => change({ q: event.target.value.slice(0, 100) })}
             placeholder="ابحث بالاسم أو الجامعة أو الجوال"
             aria-label="بحث"
             className="flex-1 min-w-0 px-4 py-3 border-2 border-white rounded-full bg-white outline-none transition focus:border-brand"
@@ -85,32 +146,70 @@ export default function AdminBoard({
           {query && (
             <button
               type="button"
-              onClick={() => setQuery("")}
+              onClick={() => change({ q: "" })}
               className="px-6 py-3 text-sm font-semibold rounded-full bg-brand text-white transition hover:bg-brand-light"
             >
               مسح
             </button>
           )}
         </form>
+        {isStudents && students.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setPanelOpen(!panelOpen)}
+            aria-expanded={panelOpen}
+            aria-controls="student-filters"
+            className={`px-6 py-3 text-sm font-semibold rounded-full border-2 border-brand transition ${
+              panelOpen ? "bg-brand text-white" : "text-brand hover:bg-brand hover:text-white"
+            }`}
+          >
+            الفلاتر{used > 0 ? ` (${used})` : ""} <span aria-hidden="true">{panelOpen ? "▴" : "▾"}</span>
+          </button>
+        )}
         <a
-          href={`/api/admin/export?tab=${tab}`}
+          href={`/api/admin/export?${exportParams}`}
           className="px-6 py-3 text-sm font-semibold text-center rounded-full bg-[#F24E24] text-white transition hover:bg-brand"
         >
-          تنزيل Excel
+          تنزيل Excel{narrowed ? ` (${shown})` : ""}
         </a>
       </div>
 
-      <p className="mt-5 text-sm text-gray-600" aria-live="polite">
-        {shown !== null ? `${shown} نتيجة من ${current?.count ?? 0}` : `${current?.count ?? 0} ${current?.label ?? ""}`}
-      </p>
+      {isStudents && students.length > 0 && (
+        <>
+          {panelOpen && <StudentFilterPanel records={students} filters={filters} onChange={change} />}
+          <ActiveFilters filters={filters} onChange={change} />
+        </>
+      )}
 
-      <div ref={lists}>
-        {tabs.map(item => (
-          <div key={item.key} data-panel={item.key} hidden={item.key !== tab}>
-            {panels[item.key]}
-          </div>
-        ))}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600">
+        <p aria-live="polite">
+          {narrowed ? `${shown} نتيجة من ${current?.rows?.length ?? 0}` : `${current?.rows?.length ?? 0} ${current?.label ?? ""}`}
+        </p>
+        {isStudents && students.length > 0 && (
+          <label className="flex items-center gap-2">
+            الترتيب
+            <select
+              value={activeSort(filters)}
+              onChange={event => change({ sort: event.target.value as Sort })}
+              className="px-3 py-2 rounded-full bg-white border-2 border-white font-semibold text-brand outline-none focus:border-brand"
+            >
+              {(Object.keys(SORT_LABEL) as Sort[])
+                .filter(sort => (sort !== "score" || filters.fields.length > 0) && (sort !== "rank" || filters.company))
+                .map(sort => (
+                  <option key={sort} value={sort}>
+                    {SORT_LABEL[sort]}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
       </div>
+
+      {tabs.map(item => (
+        <div key={item.key} data-panel={item.key} hidden={item.key !== tab}>
+          {list(item)}
+        </div>
+      ))}
     </>
   );
 }
