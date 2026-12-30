@@ -159,6 +159,7 @@ export const COMPANIES: Company[] = [
     name: { ar: "لورا", en: "Loura" },
     brief: { ar: "وكلاء ذكاء اصطناعي للمصانع وسلاسل الإمداد والعمليات الصناعية", en: "AI agents for factories, supply chains and industrial operations" },
     fields: [],
+    city: RIYADH,
     late: true,
   },
 ];
