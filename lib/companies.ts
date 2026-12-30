@@ -171,6 +171,14 @@ export const COMPANIES: Company[] = [
     alsoWants: [{ ar: "تنظيم الفعاليات", en: "Events" }],
     late: true,
   },
+  {
+    id: "atheer",
+    name: { ar: "أثير", en: "Atheer Connectivity" },
+    brief: { ar: "شبكات لاسلكية عالية السرعة توصّل الإنترنت بديلًا عن الألياف البصرية", en: "High-speed wireless networks that deliver internet as an alternative to fiber" },
+    fields: ["software"],
+    alsoWants: [{ ar: "العمليات", en: "Operations" }],
+    late: true,
+  },
 ];
 
 export const companyById = (id: string) => COMPANIES.find(company => company.id === id);
