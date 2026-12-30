@@ -7,6 +7,7 @@ import RegistrationSwitch from "@/components/admin/RegistrationSwitch";
 import AdminBoard from "@/components/admin/AdminBoard";
 import { isAdminConfigured, isAdminSignedIn } from "@/lib/admin-auth";
 import { ADMIN_TABS, AdminTab, Row, cellText, fetchAllRows, searchText, toStudentRecord } from "@/lib/admin-data";
+import { fetchCheckedStudents } from "@/lib/checked-students";
 import { STAGES } from "@/lib/companies";
 import { DURATION_LABEL, filtersFromParams } from "@/lib/student-filters";
 import { getRegistrationOpen } from "@/lib/registration-status";
@@ -167,8 +168,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const initialTab: AdminTab = (ADMIN_TABS as readonly string[]).includes(requested) ? (requested as AdminTab) : "students";
 
   // Every tab is read at once, so switching between them in the browser is instant.
-  const [registrationOpen, ...results] = await Promise.all([
+  const [registrationOpen, checked, ...results] = await Promise.all([
     getRegistrationOpen(),
+    fetchCheckedStudents().catch(error => {
+      console.error("Admin read error (checks):", error);
+      return null;
+    }),
     ...ADMIN_TABS.map(item =>
       fetchAllRows(item).then(
         rows => ({ ok: true as const, rows }),
@@ -261,7 +266,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           initialTab={initialTab}
           initialFilters={filtersFromParams(address)}
           tabs={ADMIN_TABS.map(item => ({ key: item, label: TAB_LABEL[item], rows: list(item) }))}
-          students={data.students.rows.map(toStudentRecord)}
+          students={data.students.rows.map(row => toStudentRecord(row, checked?.has(String(row.id)) ?? false))}
+          checksReady={checked !== null}
         />
       </main>
     </Shell>
